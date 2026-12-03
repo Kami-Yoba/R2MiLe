@@ -150,7 +150,9 @@ async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
             raise HTTPException(400, "Buyer registration is not open for this country")
         digits = re.sub(r"\D", "", body.phone)
         dial = m["dial"].lstrip("+")
-        local = digits[len(dial):] if digits.startswith(dial) else digits.lstrip("0")
+        local = digits[len(dial):] if digits.startswith(dial) and len(digits) > m["phone_digits"] else digits
+        if len(local) > m["phone_digits"]:
+            local = local.lstrip("0")
         if len(local) != m["phone_digits"]:
             raise HTTPException(400, f"Phone must have {m['phone_digits']} digits after {m['dial']}")
         phone, currency = f"+{dial}{local}", m["currency"]
@@ -161,7 +163,7 @@ async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
     upd = {"onboarded": True, "account_type": body.account_type, "company": body.company, "country": body.country,
            "phone": phone, "business_type": body.business_type, "registration_number": body.registration_number,
            "tax_id": body.tax_id, "currency": currency, "language": body.language, "business_verification": "not_submitted",
-           "public_code": f"BUY-{body.country}-{secrets.randbelow(9000) + 1000}"}
+           "public_code": f"{'BUY' if body.account_type == 'buyer' else 'SUP'}-{body.country}-{secrets.randbelow(9000) + 1000}"}
     if body.account_type == "supplier" and member["role"] == "buyer":
         upd["role"] = "supplier"
         prefix = "CN" if body.country == "CN" else "EU"
@@ -450,7 +452,11 @@ async def accept_quote(qid: str, body: AcceptIn, member: dict = Depends(current_
     if q.get("valid_until") and q["valid_until"] < now()[:10]:
         raise HTTPException(409, "Quotation has expired")
     supplier = await db.suppliers.find_one({"id": q["supplier_id"]}, {"_id": 0})
+    if supplier.get("marketplace_verification") != "verified" or not supplier.get("order_acceptance"):
+        raise HTTPException(409, "This supplier cannot accept orders right now")
     market = await db.markets.find_one({"code": r["country"], "active": True}, {"_id": 0})
+    if not market:
+        raise HTTPException(400, "Destination market is not active")
     settings = await get_settings()
     rates = (await get_rates())["rates"]
     rate, src = commission_rate(settings, supplier, r["category"], r["country"])

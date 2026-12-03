@@ -203,7 +203,7 @@ async def order_status(oid: str, body: AdminOrderStatusIn, a: dict = Depends(adm
     if body.status == "cancelled":
         if o["payment_status"] != "unpaid":
             raise HTTPException(409, "Paid orders are closed through refunds")
-    elif body.status not in allowed or o["payment_status"] != "paid":
+    elif body.status not in allowed or o["payment_status"] not in ("paid", "partially_refunded"):
         raise HTTPException(409, "Fulfilment statuses need a verified payment")
     await db.orders.update_one({"id": oid}, {"$set": {"status": body.status},
                                "$push": {"timeline": {"at": now(), "status": body.status, "note": body.note, "by": "R2MiLe"}}})

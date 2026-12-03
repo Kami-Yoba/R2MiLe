@@ -32,11 +32,11 @@ function Hero() {
             <input data-testid="hero-search-input" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("search_ph")}
               className="h-11 w-full rounded-md border-0 ps-9 pe-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#0d9488]" />
           </div>
-          <button data-testid="hero-search-btn" className={`${btnAccent} h-11`}>{t("nav_products")}</button>
+          <button data-testid="hero-search-btn" aria-label="Search" className={`${btnAccent} h-11`}><Search className="h-4 w-4" /></button>
         </form>
         <div className="rise mt-6 flex flex-wrap gap-3" style={{ animationDelay: ".2s" }}>
           <Link to="/products" data-testid="cta-explore" className="inline-flex h-10 items-center rounded-md bg-white px-5 text-sm font-semibold text-[#0f2744] hover:bg-slate-100">{t("explore")}</Link>
-          <Link to="/rfq/new" data-testid="cta-rfq" className="inline-flex h-10 items-center rounded-md border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">{t("request_quote")}</Link>
+          <Link to="/rfq/new" data-testid="cta-rfq" className="inline-flex h-10 items-center rounded-md border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">{t("nav_rfq")}</Link>
           <Link to="/become-supplier" data-testid="cta-supplier" className="inline-flex h-10 items-center rounded-md border border-white/40 px-5 text-sm font-semibold text-white hover:bg-white/10">{t("become_supplier")}</Link>
         </div>
       </div>

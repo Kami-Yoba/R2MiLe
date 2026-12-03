@@ -205,7 +205,7 @@ async def update_fulfilment(oid: str, body: FulfilIn, s: dict = Depends(my_suppl
     o = await db.orders.find_one({"id": oid, "supplier_id": s["id"]}, {"_id": 0})
     if not o:
         raise HTTPException(404, "Not found")
-    if o["payment_status"] != "paid":
+    if o["payment_status"] not in ("paid", "partially_refunded"):
         raise HTTPException(409, "Fulfilment can start only after verified payment")
     cur = FULFIL.index(o["status"]) if o["status"] in FULFIL else -1
     if FULFIL.index(body.status) < cur:

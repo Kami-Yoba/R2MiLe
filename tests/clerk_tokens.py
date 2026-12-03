@@ -1,4 +1,4 @@
-import os, json, urllib.request, time
+import os, json, urllib.request, urllib.parse, time
 import requests
 from dotenv import load_dotenv
 from pymongo import MongoClient
@@ -16,7 +16,7 @@ def bapi(path, body=None, method="POST"):
 
 
 def user(email):
-    found = bapi(f"/users?email_address={email}", method="GET")
+    found = bapi("/users?email_address=" + urllib.parse.quote(email), method="GET")
     u = found[0] if found else bapi("/users", {"email_address": [email], "password": "Test-pass-12345!", "skip_password_checks": True})
     return u["id"]
 

@@ -322,8 +322,10 @@ async def mark_verified(p: dict, received: float, currency: str, extra=None):
     lines = [(f"clearing:{p['provider']}", received, 0), (f"supplier_payable:{order['supplier_id']}", 0, entitlement),
              ("commission_revenue", 0, commission), ("payment_fees", 0, p["fee"])]
     over = money(received - entitlement - commission - p["fee"], currency)
-    if over:
+    if over > 0:
         lines.append((f"buyer_credit:{order['buyer_id']}", 0, over))
+    elif over < 0:
+        lines.append(("bank_fx_shortfall", -over, 0))
     await ledger_post(f"pay:{p['id']}", order["id"], currency, lines, f"Payment {p['id']} fx {r:.6f}")
     await db.orders.update_one({"id": order["id"]}, {"$set": {"ledger": {"currency": currency, "commission": commission,
                                                                          "supplier_entitlement": entitlement, "fee": p["fee"],
@@ -356,6 +358,8 @@ async def cancel_payment(payment_id: str, member: dict = Depends(current_member)
         raise HTTPException(409, "Funds were partly received; contact support to resolve")
     await db.payments.update_one({"id": p["id"], "status": {"$in": ["initiated", "pending", "awaiting_transfer"]}},
                                  {"$set": {"status": "cancelled"}, "$push": {"events": {"at": now(), "event": "cancelled_by_buyer"}}})
+    await db.orders.update_one({"id": p["order_id"]}, {"$push": {"timeline": {"at": now(), "status": "pending_payment",
+                               "note": f"{p['method_label']} payment cancelled by buyer"}}})
     await _sync_order_unpaid(p["order_id"])
     return {"ok": True}
 

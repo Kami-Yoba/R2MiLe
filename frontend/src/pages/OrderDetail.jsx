@@ -82,7 +82,7 @@ export default function OrderDetail() {
   return (
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6" data-testid="order-detail-page">
       <PageHead title={`${o.ref}`} sub={`${o.item.title} × ${o.item.qty.toLocaleString()} · ${o.supplier_code} → ${o.destination.port}, ${o.destination.country}`}
-        action={<div className="flex items-center gap-2"><StatusPill status={o.status} testid="order-status" /><StatusPill status={o.payment_status === "unpaid" ? "pending_payment" : o.payment_status} testid="order-payment-status" /></div>} />
+        action={<div className="flex items-center gap-2"><StatusPill status={o.status} testid="order-status" />{!["unpaid", "pending"].includes(o.payment_status) && <StatusPill status={o.payment_status} testid="order-payment-status" />}</div>} />
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <div className="space-y-4">
           <Card><Milestones status={o.status} />{o.tracking_number && <p className="mt-3 text-sm">Tracking: <b data-testid="tracking-number">{o.tracking_number}</b></p>}</Card>
@@ -112,7 +112,7 @@ export default function OrderDetail() {
               <span>{p.method_label || p.method_type} {p.amount != null && <span className="text-slate-500">· {fmt(p.amount, p.currency)}</span>}</span><StatusPill status={p.status} /></div>)}
             {o.refunds?.map((r) => <p key={r.id} className="mt-1 text-xs text-slate-500">Refund {fmt(r.amount, r.currency)} · {r.status}</p>)}
           </Card>}
-          {isBuyer && <Card className="space-y-2">
+          {isBuyer && (o.status === "delivered" || o.disputes.length > 0 || ["paid", "partially_refunded"].includes(o.payment_status)) && <Card className="space-y-2">
             {o.status === "delivered" && <button className={btnPrimary} onClick={confirm} data-testid="confirm-delivery-btn">Confirm receipt</button>}
             {o.disputes.map((d) => <p key={d.id} className="text-sm">Dispute: {d.reason} · <StatusPill status={d.status} />{d.resolution ? ` — ${d.resolution}` : ""}</p>)}
             <DisputeForm order={o} reload={load} />

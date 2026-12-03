@@ -109,10 +109,12 @@ export function MobileNav() {
   const { me } = useApp();
   const { t } = useT();
   const home = me?.role === "supplier" ? "/supplier" : me?.role === "admin" ? "/admin" : "/dashboard";
-  const items = [["/products", Package, t("nav_products"), "mnav-products"], ["/rfq/new", FileText, t("rfqs"), "mnav-rfq"],
-    [home, ClipboardList, t("nav_orders"), "mnav-orders"], [me ? home : "/sign-in", User, me ? t("nav_dashboard") : t("sign_in"), "mnav-account"]];
+  const items = me && me.role !== "buyer"
+    ? [["/", Globe2, "R2MiLe", "mnav-home"], ["/products", Package, t("nav_products"), "mnav-products"], [home, ClipboardList, t("nav_dashboard"), "mnav-account"]]
+    : [["/products", Package, t("nav_products"), "mnav-products"], ["/rfq/new", FileText, t("rfqs"), "mnav-rfq"],
+      ["/dashboard", ClipboardList, t("nav_orders"), "mnav-orders"], [me ? "/onboarding" : "/sign-in", User, me ? t("nav_dashboard") : t("sign_in"), "mnav-account"]];
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-slate-200 bg-white lg:hidden">
+    <nav className={`fixed inset-x-0 bottom-0 z-40 grid border-t border-slate-200 bg-white lg:hidden ${items.length === 3 ? "grid-cols-3" : "grid-cols-4"}`}>
       {items.map(([to, Icon, label, id]) => (
         <NavLink key={id} to={to} data-testid={id} className={({ isActive }) => `flex h-14 flex-col items-center justify-center gap-0.5 text-[11px] ${isActive ? "text-[#0f2744]" : "text-slate-500"}`}>
           <Icon className="h-5 w-5" />{label}
@@ -126,7 +128,8 @@ export function Footer() {
   return (
     <footer className="mt-16 bg-[#0f2744] pb-20 text-white/80 lg:pb-0">
       <div className="mx-auto grid max-w-[1280px] gap-8 px-4 py-12 sm:grid-cols-3 sm:px-6">
-        <div><Logo light /><p className="mt-3 text-sm">Source Globally. Trade Confidently.</p></div>
+        <div><Logo light /><p className="mt-3 text-sm">Source Globally. Trade Confidently.</p>
+          <a href="mailto:info@r2mile.com" className="mt-2 block text-sm hover:text-white" data-testid="footer-contact-email">info@r2mile.com</a></div>
         <div className="text-sm"><p className="font-semibold text-white">Marketplace</p>
           <Link to="/products" className="mt-2 block hover:text-white">Explore products</Link>
           <Link to="/rfq/new" className="mt-1 block hover:text-white">Request a quote</Link>

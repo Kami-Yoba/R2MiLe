@@ -1,0 +1,50 @@
+{
+  "summary": "Full backend regression (27 pytest cases, real Clerk tokens, public URL) and UI e2e via Clerk sign-in tickets. 25/27 backend tests pass. Working: onboarding for all 6 countries (currency + phone digit validation), supplier anonymity in catalog, landed cost with 5% commission, commission frozen per order (global, category rule, supplier contract), checkout methods per market and thresholds (bank-only >=50k USD, card hidden >10k, admin disabling a method removes it), Stripe session creation with payment left pending, the bank transfer flow (awaiting_transfer, underpaid, 409 on a repeated bank_txn_id, verified + paid, balanced ledger, duplicate_payment, currency mismatch flagged), the RFQ flow (unverified supplier gets 403, admin verifies, quote, accept creates an order), product moderation, fulfilment only after payment and never backwards, confirm-delivery, refunds (pending_manual -> complete, commission reversed in proportion, balanced), settlement checks (payout_eligible needs payment_verification + payout_account, works on delivered/completed, refund blocked after settlement), authz (401/403/404) and contact masking in messages. Two real bugs: (1) Cote d'Ivoire numbers typed locally with their leading 0 are rejected; (2) after a partial refund the order can no longer move through fulfilment, for both supplier and admin. UI: home, 20 languages, Arabic RTL, country/currency switching, PDP tier matrix, shipping options and landed cost, place order, checkout (bank details + PDF download, cancel payment), order detail timeline, RFQ creation, buyer/supplier/admin dashboards and all admin tabs render with no page errors, and there is no horizontal overflow at 390px. Not verified: paying on Stripe's hosted page with the 4242 card (card fields sit in iframes behind hCaptcha and the Pay button could not be scripted after 3 attempts). Webhook/return-to-paid for card was therefore not tested end-to-end.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "POST /api/supplier/orders/{id}/fulfilment and PUT /api/admin/orders/{id}/status", "issue": "Both check payment_status == 'paid'. A partial refund sets payment_status='partially_refunded', so the order can never move on (supplier gets 409 'Fulfilment can start only after verified payment', admin gets 409 'Fulfilment statuses need a verified payment'). It can then never reach delivered, confirm-delivery or settlement. Accept payment_status in ('paid','partially_refunded') in supplier.py update_fulfilment and admin.py order_status.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "POST /api/onboarding (country CI)", "issue": "trade.py onboarding does local = digits.lstrip('0') whenever there is no dial prefix. Ivorian numbers are 10 digits and start with 0 (07 01 23 45 67), so typing the local format gives 9 digits and the 400 'Phone must have 10 digits after +225'. The same input with +225 is accepted. Fix: strip the trunk 0 only when len(digits) > phone_digits (as payments.py already does)."},
+      {"endpoint": "payments.mark_verified (bank tolerance)", "issue": "Code review, not run. When received is within bank_tolerance_pct but below the amount, over = received - amount is negative. That posts a buyer_credit line with a NEGATIVE credit (the ledger still balances). The shortfall should be booked to a write-off/fx-loss account, or the entitlement reduced, rather than a negative credit."},
+      {"endpoint": "POST /api/quotes/{id}/accept", "issue": "Code review, not run. Does not re-check that the supplier is still verified/order_acceptance (create_order does). If the market became inactive, market is None and breakdown() raises a 500."},
+      {"endpoint": "POST /api/onboarding (supplier)", "issue": "Suppliers also get public_code 'BUY-CN-xxxx' (cosmetic)."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "MobileNav (Layout.jsx)", "issue": "For supplier/admin, the 'RFQs' item links to /rfq/new, a buyer-only route. 'Orders' and 'Dashboard' both point to the same page.", "selector": "[data-testid=mnav-rfq]", "priority": "LOW"},
+      {"component": "OrderDetail header", "issue": "The 'Awaiting payment' badge shows twice (order status and payment_status have the same label). An empty card sits under Payments in the right column.", "selector": "[data-testid=order-detail-page]", "priority": "LOW"}
+    ],
+    "integration_issues": [
+      {"flow": "Cancel payment", "issue": "Cancelling a bank transfer payment adds no timeline entry. The timeline still ends with 'Payment pending' even though the payment shows Cancelled.", "affected_selectors": ["[data-testid=order-timeline]"]}
+    ],
+    "design_issues": [
+      {"screen": "Home hero", "issues": ["The search button next to the hero search box is labelled 'Products' instead of 'Search'.", "In Arabic and French, the utility bar tagline, the 'Request a Quote' hero CTA and the category chips stay in English."]},
+      {"screen": "Admin overview mobile 390px", "issues": ["The 7-KPI grid leaves an empty grey cell."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_r2mile_marketplace.py", "/app/backend/tests/conftest.py", "/app/test_reports/pytest/pytest_results.xml", "/app/tests/clerk_tickets.py"],
+  "action_items": [
+    "Allow fulfilment/admin status updates when payment_status == 'partially_refunded' (supplier.py update_fulfilment, admin.py order_status)",
+    "Fix CI (and other countries) local phone parsing: strip the trunk 0 only when the number is longer than phone_digits",
+    "Handle a within-tolerance underpayment in mark_verified without a negative buyer_credit line",
+    "accept_quote: check supplier verification/order_acceptance and an active market (avoid 500)",
+    "MobileNav: role-aware items for supplier/admin",
+    "Optional: rename the hero search button; translate the remaining hardcoded strings; add a timeline entry when a payment is cancelled"
+  ],
+  "critical_code_review_comments": [
+    "clerk_tokens.py did not URL-encode '+' in the email lookup, so it tried to create the user again (422). Fixed by the tester with urllib.parse.quote.",
+    "_buyer_view in trade.py is unused; GET /api/orders returns buyer_id to the owner (harmless).",
+    "The RFQ thread for suppliers shows every buyer message to every verified supplier (by design?). Confirm this is intended.",
+    "update_product moves an approved product back to pending_review on any edit, so it disappears from the catalog until re-approved."
+  ],
+  "updated_files": ["/app/tests/clerk_tokens.py (URL-encode email lookup)", "/app/tests/clerk_tickets.py (new: UI sign-in tickets)", "/app/backend/tests/conftest.py", "/app/backend/tests/test_r2mile_marketplace.py"],
+  "success_rate": {"backend": "93% (25/27; both failures are real bugs)", "frontend": "~90% (all flows tested pass; Stripe hosted card payment not automatable)"},
+  "test_credentials": "From /app/memory/test_credentials.md. Tokens: python3 /app/tests/clerk_tokens.py; UI tickets: python3 /app/tests/clerk_tickets.py, then open /sign-in?__clerk_ticket=<t> (single use, a new one is needed per browser session).",
+  "seed_data_creation": "None kept. Tests create Clerk users test_buyer_<cc>_<hex>+clerk_test@example.com plus orders, products, RFQs and receipts, and delete them by id at the end of the session. Global settings, the CM market methods, the sup_cn_ningbo commission and the test supplier's verification/payout fields were restored. Notifications created by the run for the test buyer/supplier were removed.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run: cd /app/backend/tests && python -m pytest -n 0 . (serial; tests share state via module dict S and change global settings, then restore them). test_04b and test_ci_local_format document the 2 open bugs. Stripe hosted checkout: fields can be filled with frame.locator(placeholder) via press_sequentially, but the Pay click timed out (hCaptcha/iframes). Verify card -> paid via the webhook/return page manually or with stripe CLI.",
+  "rca of the issue": "Partial refund: admin._post_refund sets payment_status='partially_refunded'. supplier.update_fulfilment and admin.order_status require payment_status == 'paid' exactly, so a paid order that got a partial refund is stuck. CI phone: trade.onboarding treats any input without the dial prefix as local and always lstrips '0', but CI's 10-digit plan includes the leading 0."
+}
