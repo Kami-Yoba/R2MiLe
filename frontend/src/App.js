@@ -1,57 +1,92 @@
-import { useEffect } from "react";
 import "@/App.css";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
-import axios from "axios";
-import { HOME } from "@/constants/testIds";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Show, SignIn, SignUp } from "@clerk/react";
+import { Toaster } from "@/components/ui/sonner";
+import ClerkAuthProvider from "@/components/auth/ClerkAuthProvider";
+import { LangProvider } from "@/lib/i18n";
+import { AppProvider, useApp } from "@/lib/app";
+import { Header, Footer, MobileNav } from "@/components/Layout";
+import { Logo } from "@/components/Logo";
+import Home from "@/pages/Home";
+import Products from "@/pages/Products";
+import ProductDetail from "@/pages/ProductDetail";
+import RfqNew from "@/pages/RfqNew";
+import RfqDetail from "@/pages/RfqDetail";
+import Onboarding from "@/pages/Onboarding";
+import Checkout from "@/pages/Checkout";
+import PaymentReturn from "@/pages/PaymentReturn";
+import OrderDetail from "@/pages/OrderDetail";
+import BuyerDashboard from "@/pages/BuyerDashboard";
+import SupplierDashboard from "@/pages/SupplierDashboard";
+import Admin from "@/pages/Admin";
+import BecomeSupplier from "@/pages/BecomeSupplier";
 
-const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
-const API = `${BACKEND_URL}/api`;
-
-const Home = () => {
-  const helloWorldApi = async () => {
-    try {
-      const response = await axios.get(`${API}/`);
-      console.log(response.data.message);
-    } catch (e) {
-      console.error(e, `errored out requesting / api`);
-    }
-  };
-
-  useEffect(() => {
-    helloWorldApi();
-  }, []);
-
+function Gate({ roles, children, allowUnonboarded = false }) {
+  const { me } = useApp();
   return (
-    // The marker attribute below lets the platform probe detect the stock splash — remove it with this page
-    <div data-emergent-splash>
-      <header className="App-header">
-        <a
-          data-testid={HOME.emergentLink}
-          className="App-link"
-          href="https://emergent.sh"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <img src="https://avatars.githubusercontent.com/in/1201222?s=120&u=2686cf91179bbafbc7a71bfbc43004cf9ae1acea&v=4" />
-        </a>
-        <p className="mt-5">Building something incredible ~!</p>
-      </header>
-    </div>
+    <>
+      <Show when="signed-out"><Navigate to="/sign-in" replace /></Show>
+      <Show when="signed-in">
+        {!me ? <div className="p-10 text-sm text-slate-500" data-testid="loading">Loading…</div>
+          : !me.onboarded && me.role !== "admin" && !allowUnonboarded ? <Navigate to="/onboarding" replace />
+          : roles && !roles.includes(me.role) ? <div className="p-10 text-sm" data-testid="forbidden">You do not have access to this page.</div>
+          : children}
+      </Show>
+    </>
   );
-};
+}
 
-function App() {
+const AuthShell = ({ children }) => (
+  <div className="grid min-h-[80vh] lg:grid-cols-2">
+    <div className="relative hidden flex-col justify-end bg-[#0f2744] p-12 text-white lg:flex">
+      <img src="/img/port.jpg" alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+      <div className="relative"><Logo light size={40} /><p className="mt-4 max-w-md font-display text-3xl">From Global Factories to African Businesses.</p></div>
+    </div>
+    <div className="flex items-center justify-center p-6">{children}</div>
+  </div>
+);
+
+function Shell() {
   return (
-    <div className="App">
-      <BrowserRouter>
+    <div className="flex min-h-screen flex-col bg-[#f8fafc] font-body text-slate-900">
+      <Header />
+      <main className="flex-1 pb-16 lg:pb-0">
         <Routes>
-          <Route path="/" element={<Home />}>
-            <Route index element={<Home />} />
-          </Route>
+          <Route path="/" element={<Home />} />
+          <Route path="/products" element={<Products />} />
+          <Route path="/products/:id" element={<ProductDetail />} />
+          <Route path="/become-supplier" element={<BecomeSupplier />} />
+          <Route path="/sign-in/*" element={<AuthShell><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthShell>} />
+          <Route path="/sign-up/*" element={<AuthShell><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthShell>} />
+          <Route path="/onboarding" element={<Gate allowUnonboarded><Onboarding /></Gate>} />
+          <Route path="/rfq/new" element={<Gate roles={["buyer"]}><RfqNew /></Gate>} />
+          <Route path="/rfqs/:id" element={<Gate roles={["buyer"]}><RfqDetail /></Gate>} />
+          <Route path="/checkout/:id" element={<Gate roles={["buyer"]}><Checkout /></Gate>} />
+          <Route path="/payment/return" element={<Gate roles={["buyer"]}><PaymentReturn /></Gate>} />
+          <Route path="/orders/:id" element={<Gate><OrderDetail /></Gate>} />
+          <Route path="/dashboard" element={<Gate roles={["buyer"]}><BuyerDashboard /></Gate>} />
+          <Route path="/supplier" element={<Gate roles={["supplier"]}><SupplierDashboard /></Gate>} />
+          <Route path="/admin" element={<Gate roles={["admin"]}><Admin /></Gate>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
-      </BrowserRouter>
+      </main>
+      <Footer />
+      <MobileNav />
+      <Toaster richColors position="top-center" />
     </div>
   );
 }
 
-export default App;
+export default function App() {
+  return (
+    <BrowserRouter>
+      <ClerkAuthProvider>
+        <LangProvider>
+          <AppProvider>
+            <Shell />
+          </AppProvider>
+        </LangProvider>
+      </ClerkAuthProvider>
+    </BrowserRouter>
+  );
+}

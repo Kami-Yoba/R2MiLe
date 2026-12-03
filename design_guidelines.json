@@ -1,0 +1,204 @@
+{
+  "name": "R2MiLe",
+  "description": "Global B2B sourcing & procurement marketplace connecting verified China & Europe factories with African enterprise buyers; responsive desktop & mobile web",
+  "build_now": "Choose the smallest useful set of features from the user's scope that delivers the fastest aha moment through a complete core workflow, honoring explicit user priorities.",
+  "tokens": {
+    "colors": {
+      "primary": "#0f2744",
+      "on-primary": "#ffffff",
+      "primary-container": "#e8eef6",
+      "on-primary-container": "#081628",
+      "background": "#f8fafc",
+      "surface": "#ffffff",
+      "surface-container": "#f1f5f9",
+      "on-surface": "#0f172a",
+      "on-surface-variant": "#475569",
+      "outline": "#94a3b8",
+      "outline-variant": "#e2e8f0",
+      "error": "#b91c1c",
+      "on-error": "#ffffff",
+      "error-container": "#fef2f2",
+      "on-error-container": "#991b1b",
+      "success-container": "#ecfdf5",
+      "on-success-container": "#065f46",
+      "warning-container": "#fffbeb",
+      "on-warning-container": "#92400e",
+      "info-container": "#f0f9ff",
+      "on-info-container": "#075985",
+      "chart-1": "#0f2744",
+      "chart-2": "#0d9488",
+      "chart-3": "#2563eb",
+      "chart-4": "#d97706"
+    },
+    "typography": {
+      "headline-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "24px",
+        "fontWeight": 600,
+        "lineHeight": 1.25
+      },
+      "headline-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "18px",
+        "fontWeight": 600,
+        "lineHeight": 1.35
+      },
+      "body-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "14px",
+        "fontWeight": 400,
+        "lineHeight": 1.5
+      },
+      "label-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "14px",
+        "fontWeight": 500,
+        "lineHeight": 1.4
+      },
+      "label-md": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "12px",
+        "fontWeight": 500,
+        "lineHeight": 1.4
+      },
+      "number-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "28px",
+        "fontWeight": 600,
+        "lineHeight": 1.2,
+        "fontFeature": "tnum"
+      },
+      "body-lg": {
+        "fontFamily": "Plus Jakarta Sans",
+        "fontSize": "16px",
+        "fontWeight": 400,
+        "lineHeight": 1.6
+      },
+      "display-lg": {
+        "fontFamily": "Space Grotesk",
+        "fontSize": "40px",
+        "fontWeight": 600,
+        "lineHeight": 1.15
+      }
+    },
+    "rounded": {
+      "sm": "4px",
+      "md": "8px",
+      "lg": "12px",
+      "full": "9999px"
+    },
+    "spacing": {
+      "base": "4px",
+      "sm": "8px",
+      "md": "16px",
+      "lg": "24px",
+      "xl": "32px",
+      "control": "36px",
+      "row": "44px",
+      "content-max": "1280px"
+    },
+    "components": {
+      "button-primary": {
+        "backgroundColor": "{colors.primary}",
+        "textColor": "{colors.on-primary}",
+        "rounded": "{rounded.md}",
+        "height": "{spacing.control}"
+      },
+      "button-secondary": {
+        "backgroundColor": "{colors.surface}",
+        "textColor": "{colors.on-surface}",
+        "rounded": "{rounded.md}",
+        "height": "{spacing.control}"
+      },
+      "input": {
+        "backgroundColor": "{colors.surface}",
+        "textColor": "{colors.on-surface}",
+        "rounded": "{rounded.md}",
+        "height": "{spacing.control}"
+      },
+      "nav-item-active": {
+        "backgroundColor": "{colors.primary-container}",
+        "textColor": "{colors.on-primary-container}",
+        "rounded": "{rounded.md}"
+      },
+      "table-header": {
+        "backgroundColor": "{colors.surface-container}",
+        "textColor": "{colors.on-surface-variant}",
+        "height": "40px"
+      },
+      "table-row": {
+        "backgroundColor": "{colors.surface}",
+        "textColor": "{colors.on-surface}",
+        "height": "{spacing.row}"
+      },
+      "badge-status": {
+        "backgroundColor": "{colors.success-container}",
+        "textColor": "{colors.on-success-container}",
+        "rounded": "{rounded.full}"
+      }
+    }
+  },
+  "guidelines": {
+    "overview": [
+      "Category: B2B marketplace & international trade; sub-category: cross-border procurement between China/Europe and African enterprise markets.",
+      "Users and usage: African commercial buyers, procurement managers, vetted anonymous factory suppliers in China/Europe, and R2MiLe trade desk admins; primarily desktop in offices and mobile on low-bandwidth field networks.",
+      "What suits it: high information density, strict tabular pricing (MOQ tiers), upfront landed cost breakdowns, clear escrow/payment verification states, multi-currency switching, and an authoritative maritime/trade tone.",
+      "Concept: Maritime bill of lading meets institutional customs clearance. Brand moment: bold R2MiLe wordmark with navigational compass-grid badge, factory origin stamps ('CN-SHANGHAI #402', 'EU-HAMBURG #118'), and an interactive Landed Cost Estimator bar.",
+      "User choices: Deep navy blue (#0f2744) primary brand colour, teal accent (#0d9488), white and slate-grey backgrounds, modern typography (Plus Jakarta Sans + Space Grotesk display), verified supplier badges, multi-currency conversion, low-bandwidth resilience.",
+      "This design is deliberate: its fonts, colours, flat surfaces, spacing and calm motion take precedence over generic visual defaults."
+    ],
+    "colors": [
+      "Deep navy hue family (slate-tinted indigo #0f2744) paired with neutral slate greys (#f8fafc to #0f172a) and a trade-grade teal (#0d9488) accent for verification and quotes.",
+      "The primary marks the main action, the selected item, links and focus; everything else stays neutral.",
+      "Statuses: Verified/Completed mapped to success (#ecfdf5/#065f46), Pending Payment/Under Review to warning (#fffbeb/#92400e), Cancelled/Disputed to error (#fef2f2/#991b1b), Shipped/In Transit to info (#f0f9ff/#075985). Each shows its word in a pill of its container colour with on-container text."
+    ],
+    "typography": [
+      "Plus Jakarta Sans from Google Fonts at 400, 500 and 600 for all work screens: clean legibility in multilingual B2B procurement tables. Space Grotesk for the wordmark, category headlines, and brand moments.",
+      "Labels 12px in on-surface-variant, the smallest size used. Amounts, counts, times and prices in tabular figures, upright and right-aligned in tables; IDs and codes left-aligned. Sentence case."
+    ],
+    "layout": [
+      "Navigation: top utility bar with multi-currency (XAF, NGN, GHS, ZAR, XOF, KES, EUR, USD, GBP, CNY), country switcher (Cameroon, Nigeria, Ghana, South Africa, Côte d'Ivoire, Kenya) and 20-language selector (including RTL Arabic support); top primary bar with search, categories, RFQs, dashboards.",
+      "Content up to 1280px with 24px gutters; each page header has its title on the left and its main button on the right; 4px spacing grid, 44px table rows, 16px card padding.",
+      "Breakpoints: desktop from 1024px; tablet 768 to 1023px; phone below 768px with sticky bottom navigation tabs (Explore, RFQs, Orders, Account), tables as stacked rows (name, key number, status), 44px touch targets and no sideways scroll."
+    ],
+    "elevation_and_depth": [
+      "Flat: cards and tables have a 1px outline-variant border; one soft shadow only for menus, popovers and dialogs."
+    ],
+    "shapes": [
+      "8px corners on buttons, inputs and cards; 12px on dialogs; fully round for pills and avatars."
+    ],
+    "components": [
+      "States: hover tints the surface, focus shows a 2px primary ring, disabled is dimmed, and a working button shows a spinner.",
+      "Names (people, clients, products, records) show in full and wrap to two lines; IDs, codes, dates, phone numbers and amounts stay on one line in a column wide enough for them.",
+      "Tables: numbers and their header share one right edge; the header row spans the table and stays visible while scrolling; 1px row dividers; most urgent first.",
+      "Status pills fit their word on one line rather than a fixed width.",
+      "Inputs have a visible label above; search fields leave room for their icon; errors sit under the field and keep what was typed.",
+      "Filter bars hold search and up to two controls in one row; other filters sit in a Filters panel with removable chips.",
+      "Key numbers: one bordered row, label above the value, no icon circles or sparklines.",
+      "Charts: bars from zero, one series in the primary, up to six labels, none overlapping.",
+      "Icons from one line-icon set; on work screens, images only from the user, otherwise initials. Motion: 150ms colour and opacity changes on hover and focus; nothing moves on its own.",
+      "Signature: 1) Tiered MOQ Volume Matrix with unit price drop per volume bracket. 2) Landed Cost Calculator card detailing Product, Freight, Insurance, Customs Duties, Clearance & Platform fee in selected local currency. 3) Anonymous Verified Supplier Credential Tag with ISO certification, factory audit year, and escrow completion rate."
+    ],
+    "dos_and_donts": [
+      "Do: one primary button per screen; empty states that say what belongs there, with a first action and the concept's small motif; Reset filters when nothing matches; 0 for zero, a dash for unknown; a screen-reader label on icon-only buttons; show disclaimer that landed cost breakdowns are calibrated estimates.",
+      "Don't: cream or beige pages, gradients, glass or blur, small uppercase labels above headings, 01/02/03 section numbers, monospace labels, coloured card-edge stripes, cards inside cards, italic or serif numbers, emoji icons."
+    ]
+  },
+  "screens": [
+    "In build order; screen 1 is what the main user sees after signing in.",
+    "1. `/marketplace` Wholesale Catalog & Sourcing: African B2B buyer; answers \"What global factory goods are ready for bulk procurement and at what tiered landed cost in my market?\"; search bar with origin filters (China/Europe), category pill rail, grid of MOQ tier cards with origin audit stamps, currency switcher; main action Request Quote.",
+    "2. `/product/:id` Product Detail & Landed Cost Breakdown: Buyer or sourcing agent; answers \"What is the exact FOB/CIF/DDP price per unit at my order volume delivered to Douala, Lagos, Accra, Mombasa, or Abidjan?\"; MOQ tier matrix, shipping method comparison table (Sea, Air, Road, Express), landed cost itemisation, anonymous supplier ID credentials, sample order button; main action Initiate Bulk Purchase.",
+    "3. `/rfq/new` Request For Quotation & Trade Desk: Buyer; answers \"How do I specify custom specifications, delivery timeline, Incoterms and get binding factory offers?\"; multi-step specification form, quantity selector, destination port, target price, attachment dropzone; main action Submit RFQ to Verified Suppliers.",
+    "4. `/checkout` Multi-Rail Escrow Checkout: Buyer; answers \"How do I pay securely with local currency via Mobile Money, Stripe Card or Wire Transfer with settlement lock?\"; delivery address in African market, payment rail selector (MTN/Orange MoMo, M-Pesa, Wave, Card, SWIFT/Bank Transfer with download receipt), pending verification instructions; main action Confirm Escrow Deposit.",
+    "5. `/dashboard/orders` Order Tracking & Shipment Milestones: Buyer and Admin; answers \"Where is my container/air cargo right now and what customs clearance step is next?\"; timeline of milestones (Factory production, Port departure, In-transit, Customs clearance, Final delivery), bill of lading download, direct anonymous supplier chat; main action Download Commercial Invoice.",
+    "6. `/admin/reconciliation` Admin Trade Operations & Settlement: R2MiLe trade desk officer; answers \"Which bank transfers and MoMo payments need manual verification, and which supplier payouts are due?\"; reconciliation queue, commission calculator, dispute review drawer, supplier verification toggle; main action Approve Settlement."
+  ],
+  "first_run": [
+    "Demo data: 12 wholesale products spanning Industrial Machinery, Solar PV Systems, Commercial Electronics, Medical Consumables, and Construction Hardware; 5 active orders with realistic tracking numbers (R2M-2025-CN-092), 4 African destination ports (Port of Douala, Apapa Lagos, Tema Port Ghana, Mombasa Port), prices in XAF, NGN, KES, USD, EUR.",
+    "The sign-in page shows the brand moment and the form, without sample credentials."
+  ],
+  "customer_pages": [
+    "Explore Products, Request Custom Quotation, Calculate Landed Costs, and Register as Global Supplier. The first screen presents the verified wholesale catalog with instant volume tier previews and currency toggle in the header.",
+    "Trust from checkable facts: Verified factory audit stamps, Lloyd's-standard cargo insurance partner notices, local African banking rails (Orange MoMo, MTN MoMo, M-Pesa, Wave), and escrow protection guarantee badge."
+  ]
+}
