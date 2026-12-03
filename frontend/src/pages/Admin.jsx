@@ -5,6 +5,7 @@ import { useApp, errMsg } from "@/lib/app";
 import { Card, Field, StatusPill, inputCls, btnPrimary, btnSecondary } from "@/components/ui-kit";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminMarkets, AdminSettings, AdminSuppliers } from "@/pages/AdminConfig";
+import { FileLink } from "@/components/Files";
 
 const usd = (v) => `$${Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
@@ -158,7 +159,8 @@ function Moderation() {
       </Card>
       <Card className="lg:col-span-2"><h3 className="mb-2 font-semibold">Users</h3>
         {users.users.map((u) => <div key={u.user_id} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 py-2 text-sm" data-testid={`user-${u.email}`}>
-          <span>{u.email} · {u.company || "—"} · {u.country || ""} <span className="text-xs text-slate-500">business: {u.business_verification || "—"} {u.registration_number ? `(${u.registration_number})` : ""}</span></span>
+          <span>{u.email} · {u.company || "—"} · {u.country || ""} <span className="text-xs text-slate-500">business: {u.business_verification || "—"} {u.registration_number ? `(${u.registration_number})` : ""}</span>
+            {(u.verification_docs || []).filter((d) => d.id).map((d) => <span key={d.id} className="ms-2"><FileLink file={d} /></span>)}</span>
           <span className="flex items-center gap-2">
             {u.business_verification === "pending" && <button className={btnSecondary} onClick={() => act(() => api.put(`/admin/users/${u.user_id}/business-verification`, { status: "verified" }))} data-testid={`biz-approve-${u.email}`}>Verify business</button>}
             <select className={`${inputCls} h-8 w-32 text-xs`} value={u.role} onChange={(e) => act(() => api.patch(`/admin/users/${u.user_id}/role`, { role: e.target.value }))} data-testid={`role-${u.email}`}>

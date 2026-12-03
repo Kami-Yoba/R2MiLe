@@ -6,6 +6,7 @@ import { Card, Field, PageHead, StatusPill, inputCls, btnPrimary, btnSecondary }
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ProductForm } from "@/components/ProductForm";
 import { Thread } from "@/components/Thread";
+import { FileUpload, FileLink } from "@/components/Files";
 
 function Status({ s }) {
   const items = [["Marketplace verification", s.marketplace_verification], ["Payment provider verification", s.payment_verification],
@@ -19,9 +20,9 @@ function Status({ s }) {
 
 function VerifyAndPayout({ s, reload }) {
   const { api } = useApp();
-  const [v, setV] = useState({ business_license: "", export_license: "", documents: "", note: "" });
+  const [v, setV] = useState({ business_license: "", export_license: "", documents: [], note: "" });
   const [p, setP] = useState(s.payout_account || { beneficiary: s.legal_name, bank_name: "", account: "", swift: "", currency: "EUR", country: s.origin_country });
-  const sendV = async (e) => { e.preventDefault(); try { await api.post("/supplier/verification", { ...v, documents: v.documents.split(/\s+/).filter(Boolean) }); toast.success("Submitted"); reload(); } catch (err) { toast.error(errMsg(err)); } };
+  const sendV = async (e) => { e.preventDefault(); try { await api.post("/supplier/verification", { ...v, documents: v.documents.map((d) => d.id) }); toast.success("Submitted"); reload(); } catch (err) { toast.error(errMsg(err)); } };
   const sendP = async (e) => { e.preventDefault(); try { await api.put("/supplier/me", { payout_account: p }); toast.success("Payout account saved — pending verification"); reload(); } catch (err) { toast.error(errMsg(err)); } };
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -29,9 +30,10 @@ function VerifyAndPayout({ s, reload }) {
         <form onSubmit={sendV} className="grid gap-3">
           <Field label="Business licence number"><input required data-testid="sv-license" className={inputCls} value={v.business_license} onChange={(e) => setV({ ...v, business_license: e.target.value })} /></Field>
           <Field label="Export licence / EORI"><input data-testid="sv-export" className={inputCls} value={v.export_license} onChange={(e) => setV({ ...v, export_license: e.target.value })} /></Field>
-          <Field label="Document links (space separated)"><input data-testid="sv-docs" className={inputCls} value={v.documents} onChange={(e) => setV({ ...v, documents: e.target.value })} /></Field>
+          <Field label="Licence & registration documents"><FileUpload purpose="supplier_licence" value={v.documents} onChange={(d) => setV({ ...v, documents: d })} testid="sv-docs" /></Field>
           <button data-testid="sv-submit" className={btnPrimary}>Submit for verification</button>
-        </form></Card>}
+        </form>
+        {(s.verification_submission?.documents || []).length > 0 && <div className="mt-3 flex flex-wrap gap-3">{s.verification_submission.documents.map((d) => <FileLink key={d.id} file={d} />)}</div>}</Card>}
       <Card><h2 className="mb-3 font-semibold">Settlement account</h2>
         <form onSubmit={sendP} className="grid gap-3 sm:grid-cols-2">
           {[["beneficiary", "Beneficiary (legal entity)"], ["bank_name", "Bank"], ["account", "IBAN / account number"], ["swift", "SWIFT/BIC"]].map(([k, l]) =>

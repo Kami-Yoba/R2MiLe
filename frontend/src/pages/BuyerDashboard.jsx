@@ -5,6 +5,7 @@ import { useApp, errMsg } from "@/lib/app";
 import { useT } from "@/lib/i18n";
 import { Card, Field, PageHead, StatusPill, inputCls, btnPrimary, btnSecondary } from "@/components/ui-kit";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FileUpload, FileLink } from "@/components/Files";
 
 const Row = ({ to, title, sub, status, right, testid }) => (
   <Link to={to} data-testid={testid} className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 px-1 py-3 text-sm hover:bg-slate-50">
@@ -16,10 +17,10 @@ const Row = ({ to, title, sub, status, right, testid }) => (
 function Verification() {
   const { me, api, reloadMe } = useApp();
   const { t } = useT();
-  const [f, setF] = useState({ registration_number: me.registration_number || "", tax_id: me.tax_id || "", documents: "", note: "" });
+  const [f, setF] = useState({ registration_number: me.registration_number || "", tax_id: me.tax_id || "", documents: [], note: "" });
   const submit = async (e) => {
     e.preventDefault();
-    try { await api.post("/me/business-verification", { ...f, documents: f.documents.split(/\s+/).filter(Boolean) }); toast.success("Submitted for review"); reloadMe(); }
+    try { await api.post("/me/business-verification", { ...f, documents: f.documents.map((d) => d.id) }); toast.success("Submitted for review"); reloadMe(); }
     catch (err) { toast.error(errMsg(err)); }
   };
   return (
@@ -28,10 +29,11 @@ function Verification() {
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-2">
         <Field label="Company registration number"><input required data-testid="biz-reg" className={inputCls} value={f.registration_number} onChange={(e) => setF({ ...f, registration_number: e.target.value })} /></Field>
         <Field label="Tax ID"><input data-testid="biz-tax" className={inputCls} value={f.tax_id} onChange={(e) => setF({ ...f, tax_id: e.target.value })} /></Field>
-        <Field label="Document links (space separated)"><input data-testid="biz-docs" className={inputCls} value={f.documents} onChange={(e) => setF({ ...f, documents: e.target.value })} /></Field>
+        <Field label="Company registration documents"><FileUpload purpose="business_doc" value={f.documents} onChange={(d) => setF({ ...f, documents: d })} testid="biz-docs" /></Field>
         <Field label="Note"><input data-testid="biz-note" className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         <button data-testid="biz-submit" className={btnPrimary}>{t("submit")}</button>
       </form>
+      {(me.verification_docs || []).length > 0 && <div className="mt-3 flex flex-wrap gap-3">{me.verification_docs.map((d) => <FileLink key={d.id} file={d} />)}</div>}
     </Card>
   );
 }

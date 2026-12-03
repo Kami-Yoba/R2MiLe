@@ -203,9 +203,13 @@ class VerifyDocsIn(BaseModel):
 
 @router.post("/me/business-verification")
 async def submit_business_verification(body: VerifyDocsIn, member: dict = Depends(current_member)):
+    from files import owned_files
+    docs = await owned_files(body.documents, member, "business_doc")
+    if not docs:
+        raise HTTPException(400, "Upload at least one registration document")
     await db.users.update_one({"user_id": member["user_id"]}, {"$set": {
         "business_verification": "pending", "registration_number": body.registration_number, "tax_id": body.tax_id,
-        "verification_docs": body.documents, "verification_note": body.note, "verification_submitted_at": now()}})
+        "verification_docs": docs, "verification_note": body.note, "verification_submitted_at": now()}})
     return {"ok": True}
 
 

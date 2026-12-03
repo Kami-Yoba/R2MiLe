@@ -3,6 +3,7 @@ import { toast } from "sonner";
 import { useApp, errMsg } from "@/lib/app";
 import { Card, Field, StatusPill, inputCls, btnPrimary, btnSecondary } from "@/components/ui-kit";
 import { Switch } from "@/components/ui/switch";
+import { FileLink } from "@/components/Files";
 
 const num = (v) => (v === "" || v == null ? null : Number(v));
 
@@ -121,7 +122,8 @@ export function AdminSuppliers() {
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="text-sm"><p className="font-semibold">{s.code} · {s.legal_name} {s.is_sample && <span className="text-xs text-slate-400">(sample)</span>}</p>
             <p className="text-xs text-slate-500">{s.type} · {s.region || s.origin_country} · {s.contact_email} · {s.contact_phone}</p>
-            {s.verification_submission && <p className="mt-1 text-xs">Licence: {s.verification_submission.business_license} · Export: {s.verification_submission.export_license || "—"} · Docs: {s.verification_submission.documents.join(" ") || "—"}</p>}
+            {s.verification_submission && <div className="mt-1 text-xs">Licence: {s.verification_submission.business_license} · Export: {s.verification_submission.export_license || "—"}
+              <div className="mt-1 flex flex-wrap gap-3">{(s.verification_submission.documents || []).map((d) => typeof d === "string" ? <span key={d}>{d}</span> : <FileLink key={d.id} file={d} />)}</div></div>}
             {s.payout_account && <p className="mt-1 text-xs">Payout: {s.payout_account.beneficiary} · {s.payout_account.bank_name} · {s.payout_account.account} · {s.payout_account.currency}</p>}</div>
           <div className="flex flex-wrap gap-1.5"><StatusPill status={s.marketplace_verification} /><StatusPill status={s.payment_verification} /></div>
         </div>

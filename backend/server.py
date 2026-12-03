@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from core import db, client, get_rates  # noqa: E402
 from seed import seed  # noqa: E402
-import trade, payments, supplier, admin  # noqa: E402
+import trade, payments, supplier, admin, files  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -43,6 +43,7 @@ INDEXES: dict[str, list[IndexModel]] = {
     "messages": [IndexModel([("thread", ASCENDING), ("created_at", ASCENDING)], name="thread")],
     "notifications": [IndexModel([("user_id", ASCENDING), ("created_at", DESCENDING)], name="user")],
     "markets": [IndexModel([("code", ASCENDING)], name="code", unique=True)],
+    "files": [IndexModel([("id", ASCENDING)], name="id", unique=True), IndexModel([("owner_id", ASCENDING)], name="owner")],
 }
 
 
@@ -57,7 +58,7 @@ async def ensure_indexes() -> None:
 
 app = FastAPI(title="R2MiLe API")
 app.include_router(clerk_router)
-for r in (trade.router, payments.router, supplier.router, admin.router):
+for r in (trade.router, payments.router, supplier.router, admin.router, files.router):
     app.include_router(r)
 
 
@@ -81,6 +82,10 @@ async def startup():
     app.state.index_task = asyncio.create_task(ensure_indexes())
     with suppress(Exception):
         await get_rates()
+    try:
+        files.init_storage()
+    except Exception as exc:
+        logger.error("Storage init failed: %s", exc)
 
 
 @app.on_event("shutdown")

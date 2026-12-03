@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from core import db, now, new_id, require_role, get_settings, mask_contacts, CURRENCIES
+from files import owned_files
 from pricing import INCOTERMS
 
 router = APIRouter(prefix="/api/supplier")
@@ -62,11 +63,14 @@ class SupplierVerifyIn(BaseModel):
 
 
 @router.post("/verification")
-async def submit_verification(body: SupplierVerifyIn, s: dict = Depends(my_supplier)):
+async def submit_verification(body: SupplierVerifyIn, s: dict = Depends(my_supplier), member: dict = Depends(supplier_only)):
     if s["marketplace_verification"] == "verified":
         raise HTTPException(409, "Already verified")
+    docs = await owned_files(body.documents, member, "supplier_licence")
+    if not docs:
+        raise HTTPException(400, "Upload at least one licence or registration document")
     await db.suppliers.update_one({"id": s["id"]}, {"$set": {"marketplace_verification": "pending",
-                                  "verification_submission": {**body.model_dump(), "submitted_at": now()}}})
+                                  "verification_submission": {**body.model_dump(), "documents": docs, "submitted_at": now()}}})
     return {"ok": True}
 
 
@@ -114,14 +118,22 @@ def _validate(body: ProductIn):
     return d
 
 
+async def _check_images(images, member, existing=()):
+    ids = [u.rsplit("/", 1)[-1] for u in images if u.startswith("/api/files/") and u not in existing]
+    if any(not (u.startswith("/api/files/") or u in existing) for u in images):
+        raise HTTPException(400, "Upload product photos instead of linking external images")
+    await owned_files(ids, member, "product_photo")
+
+
 @router.get("/products")
 async def my_products(s: dict = Depends(my_supplier)):
     return await db.products.find({"supplier_id": s["id"]}, {"_id": 0}).sort("created_at", -1).to_list(200)
 
 
 @router.post("/products")
-async def create_product(body: ProductIn, s: dict = Depends(my_supplier)):
+async def create_product(body: ProductIn, s: dict = Depends(my_supplier), member: dict = Depends(supplier_only)):
     _verified(s)
+    await _check_images(body.images, member)
     settings = await get_settings()
     p = {"id": new_id("prd_"), "supplier_id": s["id"], **_validate(body), "is_sample": False,
          "status": "approved" if settings.get("auto_approve_products") else "pending_review", "created_at": now()}
@@ -130,8 +142,12 @@ async def create_product(body: ProductIn, s: dict = Depends(my_supplier)):
 
 
 @router.put("/products/{pid}")
-async def update_product(pid: str, body: ProductIn, s: dict = Depends(my_supplier)):
+async def update_product(pid: str, body: ProductIn, s: dict = Depends(my_supplier), member: dict = Depends(supplier_only)):
     _verified(s)
+    cur = await db.products.find_one({"id": pid, "supplier_id": s["id"]}, {"_id": 0, "images": 1})
+    if not cur:
+        raise HTTPException(404, "Not found")
+    await _check_images(body.images, member, tuple(cur.get("images") or []))
     settings = await get_settings()
     upd = {**_validate(body), "status": "approved" if settings.get("auto_approve_products") else "pending_review"}
     r = await db.products.update_one({"id": pid, "supplier_id": s["id"]}, {"$set": upd})
@@ -194,12 +210,12 @@ class FulfilIn(BaseModel):
     status: str
     note: str = ""
     tracking_number: str = ""
-    document_url: str = ""
+    document_file_id: str = ""
     document_type: str = ""
 
 
 @router.post("/orders/{oid}/fulfilment")
-async def update_fulfilment(oid: str, body: FulfilIn, s: dict = Depends(my_supplier)):
+async def update_fulfilment(oid: str, body: FulfilIn, s: dict = Depends(my_supplier), member: dict = Depends(supplier_only)):
     if body.status not in FULFIL:
         raise HTTPException(400, "Invalid status")
     o = await db.orders.find_one({"id": oid, "supplier_id": s["id"]}, {"_id": 0})
@@ -214,8 +230,10 @@ async def update_fulfilment(oid: str, body: FulfilIn, s: dict = Depends(my_suppl
     if body.tracking_number:
         upd["tracking_number"] = body.tracking_number
     push = {"timeline": {"at": now(), "status": body.status, "note": mask_contacts(body.note), "by": s["code"]}}
-    if body.document_url:
-        push["documents"] = {"type": body.document_type or "inspection_report", "url": body.document_url, "at": now()}
+    if body.document_file_id:
+        f = (await owned_files([body.document_file_id], member, "inspection_report"))[0]
+        await db.files.update_one({"id": f["id"]}, {"$set": {"order_id": oid}})
+        push["documents"] = {"type": body.document_type or "inspection_report", "file_id": f["id"], "name": f["name"], "at": now()}
     await db.orders.update_one({"id": oid}, {"$set": upd, "$push": push})
     from core import notify
     await notify(o["buyer_id"], f"Order {o['ref']}: {body.status.replace('_', ' ')}.", f"/orders/{oid}")

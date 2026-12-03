@@ -8,6 +8,7 @@ import { Card, Field, PageHead, StatusPill, inputCls, btnPrimary, btnSecondary }
 import { Breakdown } from "@/components/Breakdown";
 import { Thread } from "@/components/Thread";
 import { PaymentStatus } from "@/components/PaymentStatus";
+import { FileUpload, FileLink } from "@/components/Files";
 
 const FLOW = ["paid", "in_production", "ready_to_ship", "shipped", "in_transit", "customs_clearance", "delivered", "completed"];
 
@@ -27,10 +28,11 @@ function Milestones({ status }) {
 
 function SupplierFulfil({ order, reload }) {
   const { api } = useApp();
-  const [f, setF] = useState({ status: "in_production", note: "", tracking_number: "", document_url: "", document_type: "inspection_report" });
+  const [f, setF] = useState({ status: "in_production", note: "", tracking_number: "", document_type: "inspection_report" });
+  const [docs, setDocs] = useState([]);
   const submit = async (e) => {
     e.preventDefault();
-    try { await api.post(`/supplier/orders/${order.id}/fulfilment`, f); toast.success("Fulfilment updated"); reload(); } catch (err) { toast.error(errMsg(err)); }
+    try { await api.post(`/supplier/orders/${order.id}/fulfilment`, { ...f, document_file_id: docs[0]?.id || "" }); toast.success("Fulfilment updated"); setDocs([]); reload(); } catch (err) { toast.error(errMsg(err)); }
   };
   return (
     <Card><h2 className="mb-3 font-semibold">Update fulfilment</h2>
@@ -38,7 +40,9 @@ function SupplierFulfil({ order, reload }) {
         <Field label="Status"><select data-testid="fulfil-status" className={inputCls} value={f.status} onChange={(e) => setF({ ...f, status: e.target.value })}>
           {FLOW.slice(1, 7).map((s) => <option key={s} value={s}>{s.replace(/_/g, " ")}</option>)}</select></Field>
         <Field label="Tracking / B/L number"><input data-testid="fulfil-tracking" className={inputCls} value={f.tracking_number} onChange={(e) => setF({ ...f, tracking_number: e.target.value })} /></Field>
-        <Field label="Document link (inspection report, B/L…)"><input data-testid="fulfil-doc" className={inputCls} value={f.document_url} onChange={(e) => setF({ ...f, document_url: e.target.value })} /></Field>
+        <Field label="Document type"><select data-testid="fulfil-doc-type" className={inputCls} value={f.document_type} onChange={(e) => setF({ ...f, document_type: e.target.value })}>
+          {["inspection_report", "bill_of_lading", "commercial_invoice", "packing_list", "certificate_of_origin"].map((x) => <option key={x} value={x}>{x.replace(/_/g, " ")}</option>)}</select></Field>
+        <Field label="Attach document"><FileUpload purpose="inspection_report" orderId={order.id} multiple={false} value={docs} onChange={setDocs} testid="fulfil-doc" /></Field>
         <Field label="Note"><input data-testid="fulfil-note" className={inputCls} value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} /></Field>
         <button data-testid="fulfil-submit" className={btnPrimary}>Save update</button>
       </form>
@@ -105,7 +109,8 @@ export default function OrderDetail() {
             <p className="mt-2 text-xs text-slate-500">{o.shipping.mode} · {o.shipping.origin} · {o.shipping.incoterm} · {o.shipping.transit_min}–{o.shipping.transit_max} {t("days")}</p></Card>
           <Card className="space-y-2"><h2 className="font-semibold">{t("documents")}</h2>
             <button className={btnSecondary} data-testid="download-order-pdf" onClick={() => download(api, `/orders/${o.id}/summary.pdf`, `${o.ref}.pdf`)}><Download className="h-4 w-4" />Order summary PDF</button>
-            {(o.documents || []).map((d, i) => <a key={i} href={d.url} target="_blank" rel="noreferrer" className="block text-sm text-[#0f2744] underline">{d.type.replace(/_/g, " ")}</a>)}
+            {(o.documents || []).map((d, i) => d.file_id ? <div key={i}><FileLink file={d} label={`${d.type.replace(/_/g, " ")} — ${d.name}`} /></div>
+              : <a key={i} href={d.url} target="_blank" rel="noreferrer" className="block text-sm text-[#0f2744] underline">{d.type.replace(/_/g, " ")}</a>)}
           </Card>
           {o.payments.length > 0 && <Card><h2 className="mb-2 font-semibold">Payments</h2>
             {o.payments.map((p) => <div key={p.id} className="flex justify-between border-b border-slate-100 py-1.5 text-sm" data-testid={`payment-row-${p.id}`}>

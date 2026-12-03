@@ -2,14 +2,15 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { useApp, errMsg } from "@/lib/app";
 import { Card, Field, inputCls, btnPrimary, btnSecondary } from "@/components/ui-kit";
+import { FileUpload } from "@/components/Files";
 
 const AF = ["CM", "NG", "GH", "ZA", "CI", "KE"];
 const blankShip = { mode: "sea", origin: "", incoterm: "CIF", transit_min: 30, transit_max: 45, cost_per_kg: 0.4, min_charge: 0, destinations: AF };
 
 export function ProductForm({ initial, onDone }) {
   const { api, config } = useApp();
-  const [f, setF] = useState(() => initial ? { ...initial, tiersText: initial.tiers.map((t) => `${t.min_qty}:${t.unit_price}`).join(", "), image: initial.images?.[0] || "" }
-    : { title: "", category: "", description: "", currency: "USD", moq: 100, tiersText: "100:10, 500:9", lead_time_days: 20, unit_weight_kg: 1, unit_volume_cbm: 0.01, hs_code: "", image: "", shipping_options: [blankShip] });
+  const [f, setF] = useState(() => initial ? { ...initial, tiersText: initial.tiers.map((t) => `${t.min_qty}:${t.unit_price}`).join(", "), image: (initial.images || []).map((u, i) => ({ id: u, name: `Photo ${i + 1}`, url: u })) }
+    : { title: "", category: "", description: "", currency: "USD", moq: 100, tiersText: "100:10, 500:9", lead_time_days: 20, unit_weight_kg: 1, unit_volume_cbm: 0.01, hs_code: "", image: [], shipping_options: [blankShip] });
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
   const setShip = (i, k, v) => setF({ ...f, shipping_options: f.shipping_options.map((s, j) => (j === i ? { ...s, [k]: v } : s)) });
   const submit = async (e) => {
@@ -17,7 +18,7 @@ export function ProductForm({ initial, onDone }) {
     const tiers = f.tiersText.split(",").map((x) => x.split(":").map(Number)).filter((x) => x.length === 2 && x[0] > 0 && x[1] > 0).map(([min_qty, unit_price]) => ({ min_qty, unit_price }));
     const body = { title: f.title, category: f.category || config.categories[0], description: f.description, currency: f.currency, moq: Number(f.moq), tiers,
       lead_time_days: Number(f.lead_time_days), unit_weight_kg: Number(f.unit_weight_kg), unit_volume_cbm: Number(f.unit_volume_cbm), hs_code: f.hs_code,
-      images: f.image ? [f.image] : [], shipping_options: f.shipping_options.map((s) => ({ ...s, transit_min: Number(s.transit_min), transit_max: Number(s.transit_max),
+      images: f.image.map((x) => x.url), shipping_options: f.shipping_options.map((s) => ({ ...s, transit_min: Number(s.transit_min), transit_max: Number(s.transit_max),
         cost_per_kg: Number(s.cost_per_kg), min_charge: Number(s.min_charge) })) };
     try {
       const r = initial ? await api.put(`/supplier/products/${initial.id}`, body) : await api.post("/supplier/products", body);
@@ -38,7 +39,7 @@ export function ProductForm({ initial, onDone }) {
         <Field label="Unit weight (kg)"><input type="number" step="0.001" data-testid="pf-weight" className={inputCls} value={f.unit_weight_kg} onChange={set("unit_weight_kg")} /></Field>
         <Field label="Unit volume (m³)"><input type="number" step="0.001" data-testid="pf-volume" className={inputCls} value={f.unit_volume_cbm} onChange={set("unit_volume_cbm")} /></Field>
         <Field label="HS code"><input data-testid="pf-hs" className={inputCls} value={f.hs_code} onChange={set("hs_code")} /></Field>
-        <div className="sm:col-span-2"><Field label="Image URL"><input data-testid="pf-image" className={inputCls} value={f.image} onChange={set("image")} /></Field></div>
+        <div className="sm:col-span-2"><Field label="Product photos"><FileUpload purpose="product_photo" kind="image" label="Upload photos" value={f.image} onChange={(v) => setF({ ...f, image: v })} testid="pf-image" /></Field></div>
         <div className="space-y-2 sm:col-span-3">
           <p className="text-xs font-medium text-slate-600">Shipping options to all six African destinations (your freight rates)</p>
           {f.shipping_options.map((s, i) => (
