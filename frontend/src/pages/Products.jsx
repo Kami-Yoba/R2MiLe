@@ -27,17 +27,17 @@ export default function Products() {
           <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
           <input data-testid="products-search-input" className={`${inputCls} ps-9`} value={text} onChange={(e) => setText(e.target.value)} placeholder={t("search_ph")} />
         </form>
-        <select data-testid="filter-category" className={`${inputCls} w-auto`} value={category} onChange={(e) => set("category", e.target.value)}>
+        <select data-testid="filter-category" className={`${inputCls} !w-auto`} value={category} onChange={(e) => set("category", e.target.value)}>
           <option value="">All categories</option>
           {config?.categories.map((c) => <option key={c}>{c}</option>)}
         </select>
-        <select data-testid="filter-origin" className={`${inputCls} w-auto`} value={origin} onChange={(e) => set("origin", e.target.value)}>
+        <select data-testid="filter-origin" className={`${inputCls} !w-auto`} value={origin} onChange={(e) => set("origin", e.target.value)}>
           <option value="">China & Europe</option><option value="CN">China</option><option value="EU">Europe</option>
         </select>
-        <select data-testid="filter-condition" className={`${inputCls} w-auto`} value={condition} onChange={(e) => set("condition", e.target.value)}>
+        <select data-testid="filter-condition" className={`${inputCls} !w-auto`} value={condition} onChange={(e) => set("condition", e.target.value)}>
           <option value="">Any condition</option><option value="new">New</option><option value="used">Used (graded)</option><option value="refurbished">Certified refurbished</option>
         </select>
-        <select data-testid="filter-grade" className={`${inputCls} w-auto`} value={grade} onChange={(e) => set("grade", e.target.value)}>
+        <select data-testid="filter-grade" className={`${inputCls} !w-auto`} value={grade} onChange={(e) => set("grade", e.target.value)}>
           <option value="">Any grade</option><option value="new_sealed">New / Factory-sealed</option><option value="A+">A+ Grade</option><option value="A">A Grade</option><option value="certified_refurbished">Certified Refurbished</option>
         </select>
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" data-testid="filter-verified" checked={verified === "1"} onChange={(e) => set("verified", e.target.checked ? "1" : "")} />Verified / inspected only</label>

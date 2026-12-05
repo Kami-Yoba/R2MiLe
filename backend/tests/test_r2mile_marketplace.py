@@ -24,7 +24,7 @@ class TestOnboarding:
     @pytest.mark.parametrize("cc", list(PHONES))
     def test_onboard_country(self, cc, extra_users):
         u = extra_users(f"buyer_{cc.lower()}")
-        body = {"account_type": "buyer", "company": f"TEST_{cc} Co", "country": cc}
+        body = {"account_type": "buyer", "company": f"TEST_{cc} Co", "country": cc, "accept_terms": True}
         bad = requests.post(f"{API}/onboarding", headers=hdr(u["token"]), json={**body, "phone": f"+{DIAL[cc]}{PHONES[cc]}1"})
         assert bad.status_code == 400, bad.text
         ok = requests.post(f"{API}/onboarding", headers=hdr(u["token"]), json={**body, "phone": f"+{DIAL[cc]} {PHONES[cc]}"})
@@ -38,7 +38,7 @@ class TestOnboarding:
         """CI numbers are 10 digits and start with 0 (e.g. 07 01 23 45 67) - local format without +225."""
         u = extra_users("buyer_ci_local")
         r = requests.post(f"{API}/onboarding", headers=hdr(u["token"]), json={
-            "account_type": "buyer", "company": "TEST_CI local", "country": "CI", "phone": "07 01 23 45 67"})
+            "account_type": "buyer", "company": "TEST_CI local", "country": "CI", "phone": "07 01 23 45 67", "accept_terms": True})
         assert r.status_code == 200, f"CI local-format number rejected: {r.text}"
 
 

@@ -119,8 +119,9 @@ export default function SupplierDashboard() {
           {editing && <ProductForm initial={editing === "new" ? null : editing} onDone={() => { setEditing(null); load(); }} />}
           <Card>{products.length === 0 && <p className="text-sm text-slate-500">No products yet.</p>}
             {products.map((p) => <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-2 text-sm" data-testid={`sup-product-${p.id}`}>
-              <span><b>{p.title}</b><span className="block text-xs text-slate-500">MOQ {p.moq} · {p.tiers[0].unit_price} {p.currency}</span></span>
-              <span className="flex items-center gap-2"><StatusPill status={p.status} />{verified && <button className={btnSecondary} onClick={() => setEditing(p)}>Edit</button>}</span></div>)}
+              <span><b>{p.title}</b><span className="block text-xs text-slate-500">MOQ {p.moq} · {p.tiers[0].unit_price} {p.currency}</span>
+                {p.status === "rejected" && p.moderation_note && <span className="block text-xs text-red-600" data-testid={`sup-reject-reason-${p.id}`}>Reason: {p.moderation_note}</span>}</span>
+              <span className="flex items-center gap-2"><StatusPill status={p.status} />{verified && <button className={btnSecondary} onClick={() => setEditing(p)} data-testid={`sup-edit-${p.id}`}>Edit</button>}</span></div>)}
           </Card>
         </TabsContent>
         <TabsContent value="rfqs"><RfqInbox s={s} /></TabsContent>

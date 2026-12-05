@@ -18,10 +18,15 @@ African business buyers; China/Europe suppliers; R2MiLe trade-desk admins.
 - Stripe claimable sandbox (card, test mode, no tax calculation — taxes shown as estimates).
 - Flutterwave Mobile Money adapter built; inactive until FLW_SECRET_KEY / FLW_SECRET_HASH are added.
 
+## Implemented (2026-12-05)
+- Document/photo uploads (object storage, access-controlled, iteration_2 passed).
+- Brand logo + icon (uploaded assets), favicon/apple-touch icon. Terms & Privacy pages (draft with [placeholders]); sign-up shows links; onboarding requires accepting terms (terms_accepted_at stored).
+- Phase 1 quality: condition (new/used/refurbished) + grade (New sealed/A+/A/Certified refurbished) validated server-side; used/refurb need condition report + 2 photos; verification_level only set by admin (supplier_declared default); edits send product back to review; catalog filters condition/grade/verified, search on brand/model; product page quality panel + gallery; admin rejection requires reason, shown to supplier. iteration_3: backend 68/68.
+
 ## Backlog
 - P0: Add Flutterwave sandbox keys and test MM end-to-end; card payment completion on Stripe hosted page not automated-tested.
-- P1: Paystack adapter (NG/ZA/GH), real bank/virtual-account feed for automatic reconciliation, file uploads (object storage) for verification docs/inspection reports/product images, email notifications, full translation of remaining strings for 18 non-en/fr languages, payout partner integration (e.g. Stripe Connect/Adyen) instead of recorded settlements.
+- P1: Enhancement brief phases 1-5 remaining: editable hierarchical categories (12 main cats) with category-specific attributes (vehicles, machinery, used electronics), supplier-type onboarding + per-permission approvals (luxury, used, dropshipping), dropshipping config & stock sync, inspection provider/booking module, B2C cart/wishlist/compare/share, reviews after delivery, AI natural-language search, quality analytics, configurable seller/importer-of-record roles, edit verification level of approved products, native mobile apps (store builds). Also Paystack adapter, real bank/virtual-account feed for automatic reconciliation, email notifications, full translation of remaining strings for 18 non-en/fr languages, payout partner integration (e.g. Stripe Connect/Adyen) instead of recorded settlements.
 - P2: Meilisearch/Redis, background jobs (cron) for payment timeouts & FX refresh, product description translation.
 
 ## Next tasks
-Flutterwave keys; Paystack; object storage uploads.
+Flutterwave keys; hierarchical categories + vehicles/used-electronics attributes; inspection bookings; dropshipping.

@@ -167,7 +167,7 @@ async def update_product(pid: str, body: ProductIn, s: dict = Depends(my_supplie
     upd = {**_validate(body), "status": "approved" if settings.get("auto_approve_products") else "pending_review"}
     old = {(o["mode"], o["origin"], o["incoterm"]): o["id"] for o in cur.get("shipping_options", [])}
     for o in upd["shipping_options"]:
-        o["id"] = old.get((o["mode"], o["origin"], o["incoterm"]), o["id"])
+        o["id"] = old.pop((o["mode"], o["origin"], o["incoterm"]), o["id"])
     r = await db.products.update_one({"id": pid, "supplier_id": s["id"]}, {"$set": upd})
     if not r.matched_count:
         raise HTTPException(404, "Not found")
