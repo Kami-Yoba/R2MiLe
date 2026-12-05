@@ -206,6 +206,8 @@ async def pay(order_id: str, body: PayIn, member: dict = Depends(current_member)
     order = await _own_order(order_id, member)
     if order["payment_status"] not in ("unpaid", "failed"):
         raise HTTPException(409, "This order is already paid or has a payment in progress")
+    if not order.get("contact"):
+        raise HTTPException(400, "Add your contact and delivery details before paying")
     await expire_stale(order_id)
     if await db.payments.find_one({"order_id": order_id, "status": {"$in": OPEN}}):
         raise HTTPException(409, "A payment is already in progress. Cancel it before choosing another method.")

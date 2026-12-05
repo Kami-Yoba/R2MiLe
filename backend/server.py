@@ -21,7 +21,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from core import db, client, get_rates  # noqa: E402
 from seed import seed  # noqa: E402
-import trade, payments, supplier, admin, files  # noqa: E402
+import trade, payments, supplier, admin, files, geo  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -58,7 +58,7 @@ async def ensure_indexes() -> None:
 
 app = FastAPI(title="R2MiLe API")
 app.include_router(clerk_router)
-for r in (trade.router, payments.router, supplier.router, admin.router, files.router):
+for r in (trade.router, payments.router, supplier.router, admin.router, files.router, geo.router):
     app.include_router(r)
 
 

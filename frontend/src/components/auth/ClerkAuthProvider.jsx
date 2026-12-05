@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { ClerkProvider } from "@clerk/react";
 
 const appearance = {
+  options: { unsafe_disableDevelopmentModeWarnings: true },
+  layout: { unsafe_disableDevelopmentModeWarnings: true },
   variables: {
     colorPrimary: "#0f2744",
     colorPrimaryForeground: "#ffffff",

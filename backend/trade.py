@@ -32,7 +32,8 @@ async def public_config():
     cats = [c["name"] async for c in db.categories.find({}, {"_id": 0})]
     settings = await get_settings()
     return {"markets": markets, "currencies": CURRENCIES, "categories": cats, "incoterms": INCOTERMS,
-            "commission_default_pct": settings.get("commission_default_pct")}
+            "commission_default_pct": settings.get("commission_default_pct"), "supplier_origins": settings.get("supplier_origins", []),
+            "supplier_types": SUPPLIER_TYPES}
 
 
 @router.get("/public/payment-methods")
@@ -127,15 +128,34 @@ async def landed_cost(body: LandedIn):
 
 
 # ---------------- me / onboarding ----------------
+SUPPLIER_TYPES = ["Manufacturer / Producer", "Factory", "Wholesaler", "Distributor", "Trading company", "Exporter",
+                  "Brand owner", "Authorized retailer", "Dropshipping supplier", "Vehicle dealer", "Used-product specialist"]
+
+
 class OnboardIn(BaseModel):
     account_type: Literal["buyer", "supplier"]
-    company: str = Field(min_length=2, max_length=160)
+    buyer_kind: Literal["individual", "business"] = "individual"
+    full_name: str = Field(default="", max_length=120)
+    company: str = Field(default="", max_length=160)
+    trade_name: str = Field(default="", max_length=160)
     country: str
-    phone: str = Field(min_length=6, max_length=24)
+    phone: str = Field(default="", max_length=24)
+    whatsapp: str = Field(default="", max_length=24)
+    contact_email: str = Field(default="", max_length=160)
+    contact_position: str = Field(default="", max_length=80)
+    website: str = Field(default="", max_length=200)
+    state: str = Field(default="", max_length=120)
+    city: str = Field(default="", max_length=120)
+    address: str = Field(default="", max_length=300)
+    postal_code: str = Field(default="", max_length=20)
+    year_established: int | None = Field(default=None, ge=1800, le=2100)
+    employees: str = Field(default="", max_length=20)
+    main_categories: list[str] = Field(default=[], max_length=12)
+    description: str = Field(default="", max_length=2000)
     business_type: str = ""
     registration_number: str = ""
     tax_id: str = ""
-    supplier_type: str = "Manufacturer"
+    supplier_type: str = "Manufacturer / Producer"
     region: str = ""
     language: str = "en"
     accept_terms: bool = False
@@ -159,19 +179,44 @@ async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
         m = await db.markets.find_one({"code": body.country, "active": True, "buyer_registration": True}, {"_id": 0})
         if not m:
             raise HTTPException(400, "Buyer registration is not open for this country")
-        digits = re.sub(r"\D", "", body.phone)
-        dial = m["dial"].lstrip("+")
-        local = digits[len(dial):] if digits.startswith(dial) and len(digits) > m["phone_digits"] else digits
-        if len(local) > m["phone_digits"] and m["code"] != "CI":
-            local = local.lstrip("0")
-        if len(local) != m["phone_digits"]:
-            raise HTTPException(400, f"Phone must have {m['phone_digits']} digits after {m['dial']}")
-        phone, currency = f"+{dial}{local}", m["currency"]
+        if len(body.full_name.strip()) < 2 and len(body.company.strip()) >= 2:
+            body.full_name, body.buyer_kind = body.company, "business"
+        if len(body.full_name.strip()) < 2:
+            raise HTTPException(400, "Enter your full name")
+        if body.buyer_kind == "business" and len(body.company.strip()) < 2:
+            raise HTTPException(400, "Enter your business name")
+        phone = ""
+        if body.phone.strip():
+            digits = re.sub(r"\D", "", body.phone)
+            dial = m["dial"].lstrip("+")
+            local = digits[len(dial):] if digits.startswith(dial) and len(digits) > m["phone_digits"] else digits
+            if len(local) > m["phone_digits"] and m["code"] != "CI":
+                local = local.lstrip("0")
+            if len(local) != m["phone_digits"]:
+                raise HTTPException(400, f"Phone must have {m['phone_digits']} digits after {m['dial']}")
+            phone = f"+{dial}{local}"
+        currency = m["currency"]
+        company = body.company.strip() if body.buyer_kind == "business" else body.full_name.strip()
     else:
+        from geo import valid_location
         if body.country not in settings.get("supplier_origins", []):
             raise HTTPException(400, "Supplier origin country not supported yet")
-        phone, currency = body.phone, "USD"
-    upd = {"onboarded": True, "account_type": body.account_type, "company": body.company, "country": body.country,
+        need = {"company": body.company, "full_name": body.full_name, "phone": body.phone, "contact_email": body.contact_email,
+                "address": body.address, "city": body.city, "state": body.state}
+        missing = [k for k, v in need.items() if len(v.strip()) < 2]
+        if missing or not body.main_categories:
+            raise HTTPException(400, f"Please complete: {', '.join(missing + ([] if body.main_categories else ['main_categories']))}")
+        if body.supplier_type not in SUPPLIER_TYPES:
+            raise HTTPException(400, "Choose a supplier category")
+        if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", body.contact_email.strip()):
+            raise HTTPException(400, "Enter a valid contact email")
+        if len(re.sub(r"\D", "", body.phone)) < 7:
+            raise HTTPException(400, "Enter a valid phone number with country code")
+        if not valid_location(body.country, body.state, body.city):
+            raise HTTPException(400, "Choose a valid state/province and city")
+        phone, currency, company = body.phone.strip(), "USD", body.company.strip()
+    upd = {"onboarded": True, "account_type": body.account_type, "company": company, "country": body.country,
+           "full_name": body.full_name.strip(), "buyer_kind": body.buyer_kind if body.account_type == "buyer" else "business",
            "phone": phone, "business_type": body.business_type, "registration_number": body.registration_number,
            "tax_id": body.tax_id, "currency": currency, "language": body.language, "business_verification": "not_submitted",
            "terms_accepted_at": now(),
@@ -181,12 +226,50 @@ async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
         prefix = "CN" if body.country == "CN" else "EU"
         await db.suppliers.insert_one({
             "id": new_id("sup_"), "code": f"R2M-{prefix}-{secrets.randbelow(9000) + 1000}", "user_id": member["user_id"],
-            "origin_country": body.country, "region": body.region, "type": body.supplier_type, "legal_name": body.company,
-            "contact_email": member.get("email"), "contact_phone": phone, "years": None, "certifications": [],
+            "origin_country": body.country, "region": f"{body.city}, {body.state}", "type": body.supplier_type, "legal_name": company,
+            "trade_name": body.trade_name, "contact_name": body.full_name.strip(), "contact_position": body.contact_position,
+            "contact_email": body.contact_email.strip(), "contact_phone": phone, "whatsapp": body.whatsapp, "website": body.website,
+            "address": {"line": body.address, "city": body.city, "state": body.state, "postal_code": body.postal_code, "country": body.country},
+            "registration_number": body.registration_number, "tax_id": body.tax_id, "year_established": body.year_established,
+            "employees": body.employees, "main_categories": body.main_categories, "description": body.description,
+            "years": (int(now()[:4]) - body.year_established) if body.year_established else None, "certifications": [],
             "audit_year": None, "is_sample": False, "marketplace_verification": "not_submitted",
             "payment_verification": "not_started", "order_acceptance": False, "payout_eligible": False,
             "payout_account": None, "documents": [], "created_at": now()})
     await db.users.update_one({"user_id": member["user_id"]}, {"$set": upd})
+    return {"ok": True}
+
+
+class ContactIn(BaseModel):
+    name: str = Field(min_length=2, max_length=120)
+    phone: str = Field(min_length=7, max_length=24)
+    email: str = Field(min_length=5, max_length=160)
+    company: str = Field(default="", max_length=160)
+    state: str = Field(min_length=1, max_length=120)
+    city: str = Field(min_length=1, max_length=120)
+    address: str = Field(min_length=4, max_length=300)
+    postal_code: str = Field(default="", max_length=20)
+    notes: str = Field(default="", max_length=500)
+
+
+@router.put("/orders/{order_id}/contact")
+async def set_order_contact(order_id: str, body: ContactIn, member: dict = Depends(current_member)):
+    from geo import valid_location
+    o = await db.orders.find_one({"id": order_id, "buyer_id": member["user_id"]}, {"_id": 0})
+    if not o:
+        raise HTTPException(404, "Not found")
+    if o["payment_status"] not in ("unpaid", "failed"):
+        raise HTTPException(409, "Contact details can't be changed after payment")
+    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", body.email.strip()):
+        raise HTTPException(400, "Enter a valid email")
+    if len(re.sub(r"\D", "", body.phone)) < 7:
+        raise HTTPException(400, "Enter a valid phone number")
+    if not valid_location(o["destination"]["country"], body.state, body.city):
+        raise HTTPException(400, "Choose a valid region and city")
+    contact = {k: v.strip() for k, v in body.model_dump().items()}
+    await db.orders.update_one({"id": order_id}, {"$set": {"contact": contact, "destination.address": body.address.strip(),
+                                                         "destination.city": contact["city"], "destination.state": contact["state"]}})
+    await db.users.update_one({"user_id": member["user_id"]}, {"$set": {"last_contact": contact}})
     return {"ok": True}
 
 
@@ -338,6 +421,8 @@ async def order_detail(order_id: str, member: dict = Depends(current_member)):
     refunds = await db.refunds.find({"order_id": order_id}, {"_id": 0}).to_list(20)
     if as_ == "supplier":
         o.pop("buyer_id", None)
+        if o.get("contact"):
+            o["contact"] = {k: o["contact"][k] for k in ("name", "city", "state", "address", "postal_code")}
         pays = [{k: p.get(k) for k in ("id", "status", "method_type", "created_at")} for p in pays]
     return {**o, "viewer": as_, "payments": pays, "disputes": disputes, "refunds": refunds}
 

@@ -7,6 +7,7 @@ import { useT } from "@/lib/i18n";
 import { Card, Field, PageHead, inputCls, btnPrimary } from "@/components/ui-kit";
 import { Breakdown } from "@/components/Breakdown";
 import { PaymentStatus } from "@/components/PaymentStatus";
+import { ContactForm, ContactSummary } from "@/components/ContactForm";
 
 const ICON = { card: CreditCard, mobile_money: Smartphone, bank_transfer: Landmark };
 
@@ -43,6 +44,7 @@ export default function Checkout() {
   const [phone, setPhone] = useState("");
   const [busy, setBusy] = useState(false);
   const [active, setActive] = useState(null);
+  const [editContact, setEditContact] = useState(false);
 
   const loadOrder = useCallback(() => api.get(`/orders/${id}`).then((r) => {
     setOrder(r.data);
@@ -62,7 +64,7 @@ export default function Checkout() {
   const pay = async () => {
     setBusy(true);
     try {
-      const r = await api.post(`/orders/${id}/pay`, { method_id: method.id, currency, origin_url: window.location.origin, phone, email: me?.email, fullname: me?.company });
+      const r = await api.post(`/orders/${id}/pay`, { method_id: method.id, currency, origin_url: window.location.origin, phone, email: order.contact?.email || me?.email, fullname: order.contact?.name || me?.company });
       if (r.data.redirect_url) { window.location.href = r.data.redirect_url; return; }
       setActive(r.data.payment_id);
     } catch (e) { toast.error(errMsg(e)); } finally { setBusy(false); }
@@ -76,7 +78,9 @@ export default function Checkout() {
         <div className="space-y-4">
           {paid && <Card className="text-sm text-[#065f46]" data-testid="order-paid-msg">This order is paid.</Card>}
           {active && <PaymentStatus paymentId={active} onDone={loadOrder} />}
-          {!paid && !active && opts && (
+          {!paid && !active && (!order.contact || editContact) && <ContactForm order={order} onSaved={() => { setEditContact(false); loadOrder(); }} onCancel={order.contact ? () => setEditContact(false) : null} />}
+          {order.contact && !editContact && <ContactSummary c={order.contact} onEdit={!paid && !active ? () => setEditContact(true) : null} />}
+          {!paid && !active && opts && order.contact && !editContact && (
             <Card className="space-y-4">
               <Field label={t("pay_currency")}>
                 <select data-testid="pay-currency-select" className={inputCls} value={currency} onChange={(e) => setCurrency(e.target.value)}>

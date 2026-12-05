@@ -1,4 +1,5 @@
 import "@/App.css";
+import { useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { Show, SignIn, SignUp } from "@clerk/react";
 import { Toaster } from "@/components/ui/sonner";
@@ -38,6 +39,21 @@ function Gate({ roles, children, allowUnonboarded = false }) {
   );
 }
 
+function SignUpPage() {
+  const [type, setType] = useState(new URLSearchParams(window.location.search).get("type") === "supplier" ? "supplier" : "buyer");
+  return (
+    <div className="flex flex-col items-center gap-3" data-testid="signup-page">
+      <div className="grid w-full max-w-sm grid-cols-2 gap-2">
+        {[["buyer", "I want to buy"], ["supplier", "I'm a supplier"]].map(([k, l]) => (
+          <button key={k} type="button" onClick={() => setType(k)} data-testid={`signup-type-${k}`}
+            className={`rounded-md border px-3 py-2 text-sm font-medium transition-colors duration-150 ${type === k ? "border-[#0f2744] bg-[#0f2744] text-white" : "border-slate-200 bg-white"}`}>{l}</button>))}
+      </div>
+      <p className="max-w-sm text-center text-xs text-slate-500" data-testid="signup-legal-notice">Before registering, please read our <Link to="/terms" className="underline" data-testid="signup-terms-link">Terms & Conditions</Link> and <Link to="/privacy" className="underline" data-testid="signup-privacy-link">Privacy Policy</Link>. You accept them when you complete your account setup.</p>
+      <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" forceRedirectUrl={`/onboarding?type=${type}`} />
+    </div>
+  );
+}
+
 const AuthShell = ({ children }) => (
   <div className="grid min-h-[80vh] lg:grid-cols-2">
     <div className="relative hidden flex-col justify-end bg-[#0f2744] p-12 text-white lg:flex">
@@ -61,9 +77,7 @@ function Shell() {
           <Route path="/sign-in/*" element={<AuthShell><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthShell>} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy" element={<Privacy />} />
-          <Route path="/sign-up/*" element={<AuthShell><div className="flex flex-col items-center gap-3">
-            <p className="max-w-sm text-center text-xs text-slate-500" data-testid="signup-legal-notice">Before registering, please read our <Link to="/terms" className="underline" data-testid="signup-terms-link">Terms & Conditions</Link> and <Link to="/privacy" className="underline" data-testid="signup-privacy-link">Privacy Policy</Link>. You accept them when you complete your account setup.</p>
-            <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></div></AuthShell>} />
+          <Route path="/sign-up/*" element={<AuthShell><SignUpPage /></AuthShell>} />
           <Route path="/onboarding" element={<Gate allowUnonboarded><Onboarding /></Gate>} />
           <Route path="/rfq/new" element={<Gate roles={["buyer"]}><RfqNew /></Gate>} />
           <Route path="/rfqs/:id" element={<Gate roles={["buyer"]}><RfqDetail /></Gate>} />
