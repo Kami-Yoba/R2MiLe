@@ -1,0 +1,44 @@
+{
+  "summary": "Iteration 2: tested direct file uploads (Emergent object storage) end-to-end. Backend: new pytest suite test_file_uploads.py, 14/14 pass. It covers purpose/role/type/size validation, public vs private serving rules, buyer business verification with file ids, supplier licence verification, product photos (external URLs rejected), and an inspection report on a bank-paid order (the buyer gets 200, an unrelated buyer gets 404). Regression suite test_r2mile_marketplace.py: 26/27 pass. The only failure is the CI phone check, which now accepts an 11-digit number. UI (Playwright, signed in with Clerk tickets): buyer verification upload and submit work, a .txt file shows an error toast, and the doc link opens. Supplier licence upload and submit work, and submitting without a document shows an error. On the admin Suppliers tab the doc link opens the image blob and Verify works; on the admin Users tab the doc link is shown. ProductForm uploads 2 photos (a PDF is rejected), saves as pending review, and after approval the uploaded photo shows on the catalog card and the detail page. The supplier's Update fulfilment attaches the inspection report and it appears under Documents. The buyer sees it and opening it calls the private endpoint, which returns 200. Regression checks: home, catalog, placing an order, and bank transfer checkout all work. Object storage was intermittently slow or failing: one 503, one 500 after about 45s, and first uploads took about 20s each. The app shows a toast for these failures, but the backend never retries.",
+  "backend_issues": {
+    "critical": [],
+    "minor": [
+      {"endpoint": "POST /api/files (files.py _put/_get)", "issue": "Object storage was flaky during testing. 2 of about 25 uploads failed (one 503, one 500 after about 45s) and the API returned 502 'Upload failed'. Several other uploads took about 20s. _put/_get retry only on 404, never on 5xx or timeouts. Add 1-2 retries with backoff for 5xx and connection errors."},
+      {"endpoint": "PUT /api/supplier/products/{pid}", "issue": "_validate() makes new shipping option ids on every update. Any buyer cart, saved quote or open product page holding the old shipping_option_id gets 400 'Unknown shipping option' after the supplier edits the product, even if only the photos changed. This was hit in testing. Keep existing ids when the option is unchanged."},
+      {"endpoint": "POST /api/onboarding (trade.py:151-157)", "issue": "Regression test test_onboard_country[CI] fails. '+225 07012345671' (11 digits) is accepted: local.lstrip('0') turns it into 10 digits and it is stored as +2257012345671, which is not a valid number. CI numbers keep their leading 0 since 2021, so an 11-digit input should be rejected. Only strip a trunk 0 for markets that use one."},
+      {"endpoint": "POST /api/files purpose=inspection_report", "issue": "order_id is optional and update_fulfilment overwrites files.order_id. A supplier's report uploaded for order A (or for no order) can be attached to order B, which moves it away from A's buyer. Low risk because the supplier owns both orders, but consider requiring order_id == oid in update_fulfilment."},
+      {"endpoint": "POST /api/files product_photo", "issue": "Photos become public as soon as they are uploaded, before the product is approved or even saved, so orphan public files pile up. Acceptable for an MVP; consider a cleanup job."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "ProductDetail / ProductCard", "issue": "Only images[0] is rendered. Extra uploaded photos are never shown, as there is no gallery or thumbnails. A product with no images renders <img src=undefined>.", "selector": "[data-testid=product-detail-page] img", "priority": "LOW"},
+      {"component": "FileLink (PDF)", "issue": "PDFs open as a blob: URL in a new tab, which works for images. In headless Chromium a PDF popup stays about:blank, because there is no PDF viewer and the blob is downloaded without a filename. Real browsers probably show it, but a blob download has no meaningful filename. Consider an <a download={name}> fallback.", "selector": "[data-testid^=file-link-]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "Admin > Products, disputes & users", "issues": ["The 'Verify business' button text wraps onto 2 lines in the user row (add whitespace-nowrap)."]},
+      {"screen": "Buyer > Business verification", "issues": ["After a successful submit, the uploaded file list in the form is not cleared, so the same file appears twice (in the form and as a submitted link)."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_file_uploads.py", "/app/backend/tests/test_r2mile_marketplace.py", "/app/test_reports/pytest/pytest_files.xml", "/app/test_reports/pytest/pytest_regression.xml", "/app/tests/upload_reliability.py", "/app/tests/ui_order_setup.py", "/app/tests/cleanup_iteration2.py"],
+  "action_items": [
+    "Add retries with backoff for 5xx and connection errors in files.py _put/_get. Storage gave intermittent 503/500 and 20-45s latency.",
+    "Keep existing shipping option ids in update_product so buyers' open orders and saved quotes do not break with 'Unknown shipping option'.",
+    "Fix CI phone validation: reject 11-digit input and do not strip the leading 0 for CI. Regression test test_onboard_country[CI] fails.",
+    "Optional: product detail gallery for multiple photos; a download fallback in FileLink for PDFs; stop 'Verify business' from wrapping; clear the uploaded docs list after a successful verification submit."
+  ],
+  "critical_code_review_comments": [
+    "files.py reads the whole upload into memory before checking its size (await file.read()). Use file.size or a bounded read to reject files over 10 MB early.",
+    "update_fulfilment: validate that the attached inspection_report's order_id is empty or equal to oid before overwriting it.",
+    "Cache-Control is 'private, max-age=3600' for public product photos. Use public caching for photos so a CDN can cache them.",
+    "Content-Disposition puts rec['name'] in the header unescaped. A filename containing quotes or non-latin-1 characters can produce a broken header or a 500. Sanitise it or use RFC 5987 filename*=."
+  ],
+  "updated_files": ["/app/backend/tests/test_file_uploads.py (new)", "/app/tests/upload_reliability.py (new)", "/app/tests/ui_order_setup.py (new)", "/app/tests/cleanup_iteration2.py (new)"],
+  "success_rate": {"backend": "97% (40/41; only the CI phone regression failed)", "frontend": "95% (all upload flows work; minor UX/design notes)"},
+  "seed_data_creation": "No seed data. TEST_ orders, receipts and products were created and then deleted by id. Uploaded test files were soft-deleted (is_deleted=true). The test supplier was restored to not_submitted with order_acceptance false and no verification_submission. The test buyer was restored to business_verification pending, RC123, original reg.jpg doc. Notifications from these tests remain.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run both suites serially: pytest -n 0 /app/backend/tests. test_file_uploads.py verifies the supplier and then restores it. UI sign-in: cd /app/tests && python3 clerk_tickets.py, then open /sign-in?__clerk_ticket=<t> (single use; regenerate tickets every run). To upload in Playwright, use set_input_files on [data-testid=<x>-input] with a buffer. Storage can take 20-45s, so wait up to 90s for [data-testid=<x>-list]. ui_order_setup.py <pid> approves a product and creates a bank-paid order for the buyer. Test supplier id is sup_e58d6fbbb05c (code R2M-CN-3617).",
+  "rca of the issue": "The UI upload failure (502) traced to the Emergent object storage proxy returning 503/500 (backend.err.log: 'upload failed: 503 Server Error ... objstore'). Retrying from the UI succeeded. The backend has no retry for 5xx."
+}

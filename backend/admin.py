@@ -137,13 +137,19 @@ async def products(status: str = "", a: dict = Depends(admin)):
 class ProductStatusIn(BaseModel):
     status: Literal["approved", "rejected", "pending_review", "suspended"]
     note: str = ""
+    verification_level: Literal["supplier_declared", "document_verified", "r2mile_inspected", "third_party_inspected",
+                                "authenticity_verified"] | None = None
 
 
 @router.put("/products/{pid}")
 async def product_status(pid: str, body: ProductStatusIn, a: dict = Depends(admin)):
-    r = await db.products.update_one({"id": pid}, {"$set": {"status": body.status, "moderation_note": body.note}})
+    upd = {"status": body.status, "moderation_note": body.note}
+    if body.verification_level:
+        upd["verification_level"] = body.verification_level
+    r = await db.products.update_one({"id": pid}, {"$set": upd})
     if not r.matched_count:
         raise HTTPException(404, "Not found")
+    await db.audit.insert_one({"id": new_id("au_"), "by": a["user_id"], "action": f"product:{pid}", "changes": upd, "at": now()})
     return {"ok": True}
 
 

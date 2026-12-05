@@ -150,3 +150,6 @@ async def seed():
             "images": [img], "hs_code": hs, "shipping_options": [{"id": f"sh_{pid}_{i}", **s} for i, s in enumerate(shipping)],
             "description": f"{title}. Sample listing for demonstration; specifications, prices and freight rates are entered by the supplier and must be confirmed by quotation.",
             "status": "approved", "is_sample": True, "created_at": now()}}, upsert=True)
+    await db.products.update_many({"condition": {"$exists": False}}, {"$set": {
+        "condition": "new", "grade": "new_sealed", "verification_level": "supplier_declared", "brand": "", "model": "",
+        "warranty": "", "condition_notes": "", "attributes": {}}})

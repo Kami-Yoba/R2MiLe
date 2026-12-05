@@ -1,15 +1,15 @@
+const ICON = "https://customer-assets-gfyr7b9c.emergentagent.net/job_source-globally--1c3gxhkv/artifacts/22f5f4562745a1e9_R2MiLe%20icon%20%281%29.png";
+const LOGO = "https://customer-assets-gfyr7b9c.emergentagent.net/job_source-globally--1c3gxhkv/artifacts/a1309a1375a8015d_R2MiLe%20%281%29.png";
+
 export const Logo = ({ light = false, size = 32 }) => (
   <span className="inline-flex items-center gap-2" data-testid="brand-logo">
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true">
-      <rect width="40" height="40" rx="9" fill={light ? "#ffffff" : "#0f2744"} />
-      <circle cx="20" cy="20" r="11" fill="none" stroke="#0d9488" strokeWidth="2" />
-      <ellipse cx="20" cy="20" rx="5" ry="11" fill="none" stroke={light ? "#0f2744" : "#ffffff"} strokeWidth="1.4" opacity=".8" />
-      <path d="M9 20h22" stroke={light ? "#0f2744" : "#ffffff"} strokeWidth="1.4" opacity=".8" />
-      <path d="M12 29 L28 11" stroke="#0d9488" strokeWidth="2.4" strokeLinecap="round" />
-      <circle cx="28" cy="11" r="2.6" fill="#0d9488" />
-    </svg>
-    <span className={`font-display text-xl font-semibold tracking-tight ${light ? "text-white" : "text-[#0f2744]"}`}>
-      R<span className="text-[#0d9488]">2</span>MiLe
-    </span>
+    {light ? (
+      <>
+        <span className="inline-flex items-center justify-center rounded-lg bg-white p-1"><img src={ICON} alt="" width={size} height={size} /></span>
+        <span className="font-display text-xl font-semibold tracking-tight text-white">R2MiLe</span>
+      </>
+    ) : (
+      <img src={LOGO} alt="R2MiLe" style={{ height: size + 6 }} className="w-auto" />
+    )}
   </span>
 );

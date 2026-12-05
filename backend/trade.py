@@ -50,10 +50,18 @@ async def fx():
 
 
 @router.get("/products")
-async def list_products(q: str = "", category: str = "", origin: str = "", limit: int = Query(48, le=100)):
+async def list_products(q: str = "", category: str = "", origin: str = "", condition: str = "", grade: str = "",
+                        verified: str = "", limit: int = Query(48, le=100)):
     query = {"status": "approved"}
     if q:
-        query["title"] = {"$regex": re.escape(q), "$options": "i"}
+        rx = {"$regex": re.escape(q), "$options": "i"}
+        query["$or"] = [{"title": rx}, {"brand": rx}, {"model": rx}, {"category": rx}]
+    if condition:
+        query["condition"] = condition
+    if grade:
+        query["grade"] = grade
+    if verified == "1":
+        query["verification_level"] = {"$ne": "supplier_declared"}
     if category:
         query["category"] = category
     if origin in ("CN", "EU"):
@@ -130,6 +138,7 @@ class OnboardIn(BaseModel):
     supplier_type: str = "Manufacturer"
     region: str = ""
     language: str = "en"
+    accept_terms: bool = False
 
 
 @router.get("/me")
@@ -143,6 +152,8 @@ async def me(member: dict = Depends(current_member)):
 async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
     if member.get("onboarded"):
         raise HTTPException(409, "Already onboarded")
+    if not body.accept_terms:
+        raise HTTPException(400, "Please accept the Terms & Conditions and Privacy Policy")
     settings = await get_settings()
     if body.account_type == "buyer":
         m = await db.markets.find_one({"code": body.country, "active": True, "buyer_registration": True}, {"_id": 0})
@@ -151,7 +162,7 @@ async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
         digits = re.sub(r"\D", "", body.phone)
         dial = m["dial"].lstrip("+")
         local = digits[len(dial):] if digits.startswith(dial) and len(digits) > m["phone_digits"] else digits
-        if len(local) > m["phone_digits"]:
+        if len(local) > m["phone_digits"] and m["code"] != "CI":
             local = local.lstrip("0")
         if len(local) != m["phone_digits"]:
             raise HTTPException(400, f"Phone must have {m['phone_digits']} digits after {m['dial']}")
@@ -163,6 +174,7 @@ async def onboarding(body: OnboardIn, member: dict = Depends(current_member)):
     upd = {"onboarded": True, "account_type": body.account_type, "company": body.company, "country": body.country,
            "phone": phone, "business_type": body.business_type, "registration_number": body.registration_number,
            "tax_id": body.tax_id, "currency": currency, "language": body.language, "business_verification": "not_submitted",
+           "terms_accepted_at": now(),
            "public_code": f"{'BUY' if body.account_type == 'buyer' else 'SUP'}-{body.country}-{secrets.randbelow(9000) + 1000}"}
     if body.account_type == "supplier" and member["role"] == "buyer":
         upd["role"] = "supplier"

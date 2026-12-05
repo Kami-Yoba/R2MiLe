@@ -20,6 +20,8 @@ import BuyerDashboard from "@/pages/BuyerDashboard";
 import SupplierDashboard from "@/pages/SupplierDashboard";
 import Admin from "@/pages/Admin";
 import BecomeSupplier from "@/pages/BecomeSupplier";
+import { Terms, Privacy } from "@/pages/Legal";
+import { Link } from "react-router-dom";
 
 function Gate({ roles, children, allowUnonboarded = false }) {
   const { me } = useApp();
@@ -57,7 +59,11 @@ function Shell() {
           <Route path="/products/:id" element={<ProductDetail />} />
           <Route path="/become-supplier" element={<BecomeSupplier />} />
           <Route path="/sign-in/*" element={<AuthShell><SignIn routing="path" path="/sign-in" signUpUrl="/sign-up" withSignUp /></AuthShell>} />
-          <Route path="/sign-up/*" element={<AuthShell><SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></AuthShell>} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/sign-up/*" element={<AuthShell><div className="flex flex-col items-center gap-3">
+            <p className="max-w-sm text-center text-xs text-slate-500" data-testid="signup-legal-notice">Before registering, please read our <Link to="/terms" className="underline" data-testid="signup-terms-link">Terms & Conditions</Link> and <Link to="/privacy" className="underline" data-testid="signup-privacy-link">Privacy Policy</Link>. You accept them when you complete your account setup.</p>
+            <SignUp routing="path" path="/sign-up" signInUrl="/sign-in" /></div></AuthShell>} />
           <Route path="/onboarding" element={<Gate allowUnonboarded><Onboarding /></Gate>} />
           <Route path="/rfq/new" element={<Gate roles={["buyer"]}><RfqNew /></Gate>} />
           <Route path="/rfqs/:id" element={<Gate roles={["buyer"]}><RfqDetail /></Gate>} />

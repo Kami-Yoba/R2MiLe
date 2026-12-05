@@ -29,22 +29,32 @@ def init_storage(force: bool = False):
     return _key
 
 
+def _req(method, path, **kw):
+    import time
+    last = None
+    for attempt in range(3):
+        try:
+            r = requests.request(method, f"{STORAGE_URL}/objects/{path}",
+                                 headers={"X-Storage-Key": init_storage(attempt > 0 and last == 404), **kw.pop("extra", {})}, **kw)
+        except requests.RequestException:
+            last = None
+            time.sleep(1 + attempt)
+            continue
+        last = r.status_code
+        if r.status_code == 404 and attempt == 0 or r.status_code >= 500:
+            time.sleep(0 if r.status_code == 404 else 1 + attempt)
+            continue
+        r.raise_for_status()
+        return r
+    raise RuntimeError(f"storage {method} failed ({last})")
+
+
 def _put(path, data, ctype):
-    for attempt in (0, 1):
-        r = requests.put(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(attempt == 1),
-                         "Content-Type": ctype}, data=data, timeout=120)
-        if r.status_code != 404:
-            r.raise_for_status()
-            return r.json()
-    r.raise_for_status()
+    return _req("PUT", path, extra={"Content-Type": ctype}, data=data, timeout=120).json()
 
 
 def _get(path):
-    for attempt in (0, 1):
-        r = requests.get(f"{STORAGE_URL}/objects/{path}", headers={"X-Storage-Key": init_storage(attempt == 1)}, timeout=60)
-        if r.status_code != 404 or attempt:
-            r.raise_for_status()
-            return r.content
+    return _req("GET", path, timeout=60).content
 
 
 async def _order_party(order_id, member):

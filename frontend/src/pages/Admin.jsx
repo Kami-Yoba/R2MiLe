@@ -146,9 +146,11 @@ function Moderation() {
       <Card><h3 className="mb-2 font-semibold">Product approval</h3>
         {products.filter((p) => p.status !== "approved").length === 0 && <p className="text-sm text-slate-500">No products awaiting review.</p>}
         {products.filter((p) => p.status !== "approved").map((p) => <div key={p.id} className="flex items-center justify-between border-b border-slate-100 py-2 text-sm" data-testid={`review-${p.id}`}>
-          <span>{p.title}<span className="block text-xs text-slate-500">{p.supplier_id} · MOQ {p.moq}</span></span>
-          <span className="flex gap-1"><button className={btnPrimary} onClick={() => act(() => api.put(`/admin/products/${p.id}`, { status: "approved" }))} data-testid={`approve-${p.id}`}>Approve</button>
-            <button className={btnSecondary} onClick={() => act(() => api.put(`/admin/products/${p.id}`, { status: "rejected" }))}>Reject</button></span></div>)}
+          <span>{p.title}<span className="block text-xs text-slate-500">{p.supplier_id} · MOQ {p.moq} · {p.condition || "new"} · {p.grade || "new_sealed"}{p.condition_notes ? ` · ${p.condition_notes}` : ""}</span>
+            <select className={`${inputCls} mt-1 h-8 w-64 text-xs`} defaultValue={p.verification_level || "supplier_declared"} id={`vl-${p.id}`} data-testid={`verif-level-${p.id}`}>
+              {["supplier_declared", "document_verified", "r2mile_inspected", "third_party_inspected", "authenticity_verified"].map((v) => <option key={v} value={v}>{v.replace(/_/g, " ")}</option>)}</select></span>
+          <span className="flex gap-1"><button className={btnPrimary} onClick={() => act(() => api.put(`/admin/products/${p.id}`, { status: "approved", verification_level: document.getElementById(`vl-${p.id}`).value }))} data-testid={`approve-${p.id}`}>Approve</button>
+            <button className={btnSecondary} onClick={() => act(() => api.put(`/admin/products/${p.id}`, { status: "rejected", note: window.prompt("Rejection reason (e.g. counterfeit risk, missing documents)") || "" }))} data-testid={`reject-${p.id}`}>Reject</button></span></div>)}
       </Card>
       <Card><h3 className="mb-2 font-semibold">Disputes</h3>
         {disputes.length === 0 && <p className="text-sm text-slate-500">No disputes.</p>}

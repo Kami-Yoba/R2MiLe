@@ -49,6 +49,19 @@ export const SupplierTag = ({ s }) => {
   );
 };
 
+export const GRADE_LABEL = { new_sealed: "New / Factory-sealed", "A+": "A+ Grade", A: "A Grade", certified_refurbished: "Certified Refurbished" };
+export const VERIF_LABEL = { supplier_declared: "Supplier-declared", document_verified: "Documents verified by R2MiLe", r2mile_inspected: "Inspected by R2MiLe",
+  third_party_inspected: "Independent third-party inspection", authenticity_verified: "Authenticity verified" };
+
+export const QualityBadges = ({ p }) => (
+  <div className="flex flex-wrap gap-1" data-testid="quality-badges">
+    <span className="rounded bg-[#e8eef6] px-1.5 py-0.5 text-[11px] font-medium capitalize text-[#0f2744]">{p.condition || "new"}</span>
+    <span className="rounded bg-[#ecfdf5] px-1.5 py-0.5 text-[11px] font-medium text-[#065f46]">{GRADE_LABEL[p.grade] || GRADE_LABEL.new_sealed}</span>
+    <span className={`rounded px-1.5 py-0.5 text-[11px] ${p.verification_level && p.verification_level !== "supplier_declared" ? "bg-[#f0f9ff] text-[#075985]" : "bg-slate-100 text-slate-500"}`}>
+      {VERIF_LABEL[p.verification_level] || VERIF_LABEL.supplier_declared}</span>
+  </div>
+);
+
 export const ProductCard = ({ p }) => {
   const { local } = useApp();
   const { t } = useT();
@@ -62,6 +75,7 @@ export const ProductCard = ({ p }) => {
       <div className="flex flex-1 flex-col gap-2 p-4">
         <SupplierTag s={p.supplier} />
         <h3 className="line-clamp-2 text-sm font-semibold text-slate-900">{p.title}</h3>
+        <QualityBadges p={p} />
         <div className="mt-auto">
           <p className="text-xs text-slate-500">{t("from")}</p>
           <p className="tabular-nums text-lg font-semibold text-[#0f2744]" data-testid="product-card-price">{local(minPrice, p.currency)}</p>

@@ -133,7 +133,9 @@ export function Footer() {
         <div className="text-sm"><p className="font-semibold text-white">Marketplace</p>
           <Link to="/products" className="mt-2 block hover:text-white">Explore products</Link>
           <Link to="/rfq/new" className="mt-1 block hover:text-white">Request a quote</Link>
-          <Link to="/become-supplier" className="mt-1 block hover:text-white">Become a supplier</Link></div>
+          <Link to="/become-supplier" className="mt-1 block hover:text-white">Become a supplier</Link>
+          <Link to="/terms" className="mt-1 block hover:text-white" data-testid="footer-terms">Terms & Conditions</Link>
+          <Link to="/privacy" className="mt-1 block hover:text-white" data-testid="footer-privacy">Privacy Policy</Link></div>
         <p className="text-xs leading-relaxed text-white/60">R2MiLe operates as a commercial intermediary. Suppliers remain responsible for product accuracy, quality, fulfilment and export documentation. Landed cost figures are estimates. Payments are processed through regulated payment providers.</p>
       </div>
       <p className="border-t border-white/10 py-4 text-center text-xs text-white/50">© 2026 R2MiLe</p>

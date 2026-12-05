@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Navigate } from "react-router-dom";
+import { useNavigate, Navigate, Link } from "react-router-dom";
 import { toast } from "sonner";
 import { Building2, Factory } from "lucide-react";
 import { useApp, errMsg } from "@/lib/app";
@@ -16,6 +16,7 @@ export default function Onboarding() {
   const [type, setType] = useState(new URLSearchParams(window.location.search).get("type") || "buyer");
   const [f, setF] = useState({ company: "", country: "CM", phone: "", business_type: "Importer", registration_number: "", tax_id: "", supplier_type: "Manufacturer", region: "" });
   const [busy, setBusy] = useState(false);
+  const [accept, setAccept] = useState(false);
   if (me?.onboarded) return <Navigate to={me.role === "supplier" ? "/supplier" : "/dashboard"} replace />;
   const market = config?.markets.find((m) => m.code === f.country);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -23,7 +24,7 @@ export default function Onboarding() {
     e.preventDefault();
     setBusy(true);
     try {
-      await api.post("/onboarding", { ...f, account_type: type, language: lang });
+      await api.post("/onboarding", { ...f, account_type: type, language: lang, accept_terms: accept });
       if (type === "buyer" && market) { setCountry(market.code); setCurrency(market.currency); localStorage.setItem("r2m_pref_set", "1"); }
       const m = await reloadMe();
       nav(m?.role === "supplier" ? "/supplier" : "/dashboard");
@@ -79,7 +80,9 @@ export default function Onboarding() {
           </Field>
           <div className="sm:col-span-2">
             {type === "buyer" && market && <p className="mb-3 text-xs text-slate-500">Prices will display in {market.currency}. You can change currency at any time.</p>}
-            <button data-testid="onb-submit" disabled={busy} className={btnPrimary}>{t("continue")}</button>
+            <label className="mb-3 flex items-start gap-2 text-sm"><input type="checkbox" required checked={accept} onChange={(e) => setAccept(e.target.checked)} data-testid="onb-accept-terms" className="mt-1" />
+              <span>I have read and accept the <Link to="/terms" target="_blank" className="underline">Terms & Conditions</Link> and <Link to="/privacy" target="_blank" className="underline">Privacy Policy</Link>.</span></label>
+            <button data-testid="onb-submit" disabled={busy || !accept} className={btnPrimary}>{t("continue")}</button>
           </div>
         </form>
       </Card>

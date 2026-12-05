@@ -6,7 +6,7 @@ import { useAuth } from "@clerk/react";
 import { Ship, Plane, Train, Truck, Package, Clock } from "lucide-react";
 import { API, useApp, errMsg } from "@/lib/app";
 import { useT } from "@/lib/i18n";
-import { Card, SupplierTag, Field, inputCls, btnPrimary, btnSecondary } from "@/components/ui-kit";
+import { Card, SupplierTag, Field, inputCls, btnPrimary, btnSecondary, QualityBadges } from "@/components/ui-kit";
 import { Breakdown, IncotermTable } from "@/components/Breakdown";
 
 const ICON = { sea: Ship, air: Plane, rail: Train, road: Truck, express: Package, multimodal: Ship };
@@ -46,6 +46,7 @@ export default function ProductDetail() {
   const [port, setPort] = useState("");
   const [calc, setCalc] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [img, setImg] = useState(0);
   const market = config?.markets.find((m) => m.code === country);
   const options = (p?.shipping_options || []).filter((o) => o.destinations.includes(country));
 
@@ -87,7 +88,18 @@ export default function ProductDetail() {
     <div className="mx-auto max-w-[1280px] px-4 py-8 sm:px-6" data-testid="product-detail-page">
       <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr]">
         <div className="space-y-6">
-          <img src={p.images?.[0]} alt={p.title} className="aspect-[4/3] w-full rounded-lg object-cover" />
+          <img src={p.images?.[img] || p.images?.[0]} alt={p.title} className="aspect-[4/3] w-full rounded-lg object-cover" data-testid="product-main-image" />
+          {p.images?.length > 1 && <div className="flex gap-2">{p.images.map((u, i) => (
+            <button key={u} onClick={() => setImg(i)} data-testid={`thumb-${i}`} className={`h-16 w-16 overflow-hidden rounded border-2 ${i === img ? "border-[#0f2744]" : "border-transparent"}`}><img src={u} alt="" className="h-full w-full object-cover" /></button>))}</div>}
+          <Card data-testid="quality-panel"><h2 className="mb-2 font-semibold">Quality & condition</h2><QualityBadges p={p} />
+            <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+              <dt className="text-slate-500">Brand / model</dt><dd>{[p.brand, p.model].filter(Boolean).join(" ") || "—"}</dd>
+              <dt className="text-slate-500">Warranty</dt><dd>{p.warranty || "—"}</dd>
+              {Object.entries(p.attributes || {}).map(([k, v]) => [<dt key={k} className="text-slate-500">{k}</dt>, <dd key={k + "v"}>{v}</dd>])}
+            </dl>
+            {p.condition_notes && <p className="mt-2 rounded bg-[#fffbeb] p-2 text-xs text-[#92400e]" data-testid="condition-notes">Condition report / disclosed defects: {p.condition_notes}</p>}
+            <p className="mt-2 text-xs text-slate-500">The verification level shows who checked this listing. "Supplier-declared" means R2MiLe has not yet verified the claim.</p>
+          </Card>
           <Card><h2 className="mb-2 font-semibold">{t("unit_price")} · {t("moq")} {p.moq.toLocaleString()}</h2><TierMatrix p={p} qty={qty} /></Card>
           <Card><h2 className="mb-2 font-semibold">Details</h2>
             <p className="text-sm text-slate-600" data-testid="product-description">{p.description}</p>

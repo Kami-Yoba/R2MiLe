@@ -103,6 +103,16 @@ class ProductIn(BaseModel):
     hs_code: str = ""
     images: list[str] = []
     shipping_options: list[ShipOpt] = Field(min_length=1)
+    condition: str = "new"
+    grade: str = "new_sealed"
+    brand: str = ""
+    model: str = ""
+    warranty: str = ""
+    condition_notes: str = ""
+    attributes: dict[str, str] = {}
+
+
+GRADES = {"new": {"new_sealed", "A+", "A"}, "used": {"A+", "A"}, "refurbished": {"certified_refurbished"}}
 
 
 def _validate(body: ProductIn):
@@ -111,7 +121,12 @@ def _validate(body: ProductIn):
     for o in body.shipping_options:
         if o.mode not in ("air", "sea", "rail", "road", "express", "multimodal") or o.incoterm not in INCOTERMS:
             raise HTTPException(400, "Invalid shipping mode or Incoterm")
+    if body.grade not in GRADES.get(body.condition, set()):
+        raise HTTPException(400, "Grade does not match condition (used: A+/A, refurbished: certified refurbished)")
+    if body.condition != "new" and (len(body.condition_notes.strip()) < 10 or len(body.images) < 2):
+        raise HTTPException(400, "Used/refurbished items need a condition report (defects disclosed) and at least 2 photos")
     d = body.model_dump()
+    d["verification_level"] = "supplier_declared"
     d["description"] = mask_contacts(d["description"])
     d["shipping_options"] = [{"id": new_id("sh_"), **o} for o in d["shipping_options"]]
     d["tiers"] = sorted(d["tiers"], key=lambda t: t["min_qty"])
@@ -144,12 +159,15 @@ async def create_product(body: ProductIn, s: dict = Depends(my_supplier), member
 @router.put("/products/{pid}")
 async def update_product(pid: str, body: ProductIn, s: dict = Depends(my_supplier), member: dict = Depends(supplier_only)):
     _verified(s)
-    cur = await db.products.find_one({"id": pid, "supplier_id": s["id"]}, {"_id": 0, "images": 1})
+    cur = await db.products.find_one({"id": pid, "supplier_id": s["id"]}, {"_id": 0, "images": 1, "shipping_options": 1})
     if not cur:
         raise HTTPException(404, "Not found")
     await _check_images(body.images, member, tuple(cur.get("images") or []))
     settings = await get_settings()
     upd = {**_validate(body), "status": "approved" if settings.get("auto_approve_products") else "pending_review"}
+    old = {(o["mode"], o["origin"], o["incoterm"]): o["id"] for o in cur.get("shipping_options", [])}
+    for o in upd["shipping_options"]:
+        o["id"] = old.get((o["mode"], o["origin"], o["incoterm"]), o["id"])
     r = await db.products.update_one({"id": pid, "supplier_id": s["id"]}, {"$set": upd})
     if not r.matched_count:
         raise HTTPException(404, "Not found")
