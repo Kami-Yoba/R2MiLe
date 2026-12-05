@@ -1,0 +1,48 @@
+{
+  "summary": "Iteration 4 covered the new sign-up page, the geo API, easy buyer onboarding, complete supplier onboarding, the checkout contact step, and regression. Backend: I wrote a new pytest file (32 tests) and updated the old regression tests to save a contact before /pay. All 100 of 100 tests pass. UI (Playwright, desktop and mobile): the sign-up page has no Development-mode badge, the buyer/supplier toggle works and the legal links are there. Supplier onboarding through the UI with all fields works: geo state/city selects, category chips, and every field is stored in the supplier doc. Buyer onboarding (individual/business, optional phone, phone error toast) works. Checkout works: the contact form blocks payment, the email error toast shows, the summary and edit work, it pre-fills from last_contact, payment methods appear after saving, and edit is hidden once payment starts. One HIGH security leak: GET /api/supplier/orders returns the buyer's contact phone and email to the supplier.",
+  "backend_issues": {
+    "critical": [
+      {"endpoint": "GET /api/supplier/orders (supplier.py:224)", "issue": "Returns the full order.contact (phone, email, company, notes) to the supplier. This bypasses the masking that order_detail applies to the supplier view. Reproduced: I set a TEST order's supplier_id to the test supplier, and the list returned contact.phone '+237 677123456' and contact.email, while GET /orders/{id} correctly hid them. Fix: add a projection such as {'contact.phone':0,'contact.email':0,'contact.company':0,'contact.notes':0}.", "priority": "HIGH"}
+    ],
+    "minor": [
+      {"endpoint": "PUT /api/orders/{id}/contact", "issue": "The phone is only checked for at least 7 digits. It is not checked against the destination market's dial code and digit count (e.g. '+86 13800138000' is accepted for a CM order), although the onboarding buyer phone rules exist (m.dial / m.phone_digits). Also, a name or address made only of whitespace passes the pydantic min_length and is then saved as an empty string after strip()."},
+      {"endpoint": "PUT /api/orders/{id}/contact", "issue": "Validation errors are inconsistent: a short email or phone returns a 422 pydantic array, while other bad values return a 400 string detail. The frontend errMsg may show a generic message for the 422s."},
+      {"endpoint": "POST /api/onboarding (supplier)", "issue": "registration_number is stored, but the Supplier dashboard 'Business licence number' (sv-license) is not pre-filled from it, so the supplier has to type it again."}
+    ]
+  },
+  "frontend_issues": {
+    "ui_bugs": [
+      {"component": "Onboarding buyer submit", "issue": "After the buyer submits, the user lands on /dashboard, not /products as the code intends (nav('/products')). The `if (me?.onboarded) <Navigate to='/dashboard'>` guard fires on the re-render after reloadMe and wins the race.", "selector": "[data-testid=onb-submit]", "priority": "LOW"},
+      {"component": "Checkout mobile (390px)", "issue": "After 'Save and continue to payment' the page stays scrolled at the bottom, so the payment methods just above are off-screen. Scroll to the payment card after saving.", "selector": "[data-testid=contact-save-btn]", "priority": "LOW"}
+    ],
+    "integration_issues": [],
+    "design_issues": [
+      {"screen": "/onboarding (buyer)", "issues": ["The title still reads 'Set up your business account' even for 'Personal purchases' buyers. Use a neutral title."]},
+      {"screen": "/checkout Mobile Money", "issues": ["momo-phone-input is not pre-filled from the saved contact phone. Not testable now because Flutterwave is not configured."]}
+    ]
+  },
+  "test_report_links": ["/app/backend/tests/test_signup_contact.py", "/app/backend/tests/test_r2mile_marketplace.py", "/app/backend/tests/test_file_uploads.py", "/app/backend/tests/test_quality_phase1.py", "/app/tests/ui_signup_setup.py", "/app/test_reports/pytest/pytest_iteration4.xml"],
+  "action_items": [
+    "HIGH: Mask the contact phone, email, company and notes in GET /api/supplier/orders, the same way order_detail does for the supplier view",
+    "Validate the checkout contact phone against the destination market's dial code and digit count; reject name/address made only of whitespace",
+    "Buyer onboarding: navigate to /products reliably, e.g. navigate before reloadMe, or make the onboarded guard respect a just-submitted flag",
+    "Optional: pre-fill sv-license from the supplier's registration_number; scroll to payment methods after saving the contact on mobile; use a neutral onboarding title for individual buyers"
+  ],
+  "critical_code_review_comments": [
+    "supplier.py my_orders projection only drops buyer_id, so the new order.contact PII leaks to suppliers",
+    "geo.valid_location returns True for any state/city when the country has no states. That is fine for the current markets, but GeoSelect's required state select would have no options and block form submission for such countries",
+    "Onboarding.jsx initialises full_name from Clerk user.fullName with useState at first render, so it may be empty if Clerk's user loads later",
+    "SignUp forceRedirectUrl=/onboarding?type=<type> is correctly wired in code. The real sign-up could not be completed end-to-end because Clerk/Cloudflare bot protection ('Verify you are human' at /sign-up/protect-check) blocks automated sign-up"
+  ],
+  "updated_files": [
+    "/app/backend/tests/test_signup_contact.py (new, 32 tests)",
+    "/app/backend/tests/conftest.py (added CONTACT_CM + add_contact helper; the tokens fixture now unsets last_contact on the test buyer at teardown)",
+    "/app/backend/tests/test_r2mile_marketplace.py and test_file_uploads.py (call add_contact before /pay)",
+    "/app/tests/ui_signup_setup.py (new: creates fresh Clerk users + tickets, and cleans up by id)"
+  ],
+  "success_rate": {"backend": "100% (100/100 incl. regression), 1 security leak found by a manual probe", "frontend": "~92% (all requested flows work; 2 low UX bugs)"},
+  "seed_data_creation": "None kept. The TEST_ orders and payments, the temporary Clerk users and their user/supplier docs were deleted by id. The test buyer's last_contact was unset. The order I re-pointed to the test supplier was restored before deletion.",
+  "retest_needed": true,
+  "should_main_agent_self_test": true,
+  "context_for_next_testing_agent": "Run `cd /app/backend && pytest -n 0 tests/`, about 3.5 min, 100 tests. For a UI onboarding user: `cd /app/tests && python3 ui_signup_setup.py new buyer|supplier`, then open /sign-in?__clerk_ticket=<ticket>; afterwards run `python3 ui_signup_setup.py cleanup <uid>`. Clerk bot protection blocks the real /sign-up form in automation. For the supplier view, temporarily set a TEST order's supplier_id to sup_e58d6fbbb05c. Verified OK: geo endpoints, 11 supplier types, 12 supplier origins, the state→city cascade in onboarding and checkout, the contact gate before /pay, 409 after payment, 404 for another buyer."
+}

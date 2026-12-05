@@ -3,7 +3,7 @@ import uuid
 import pytest
 import requests
 
-from conftest import API, hdr, mdb
+from conftest import API, hdr, mdb, add_contact
 
 S = {}  # shared state between ordered tests
 PHONES = {"CM": "677123456", "NG": "8031234567", "GH": "241234567", "ZA": "821234567", "CI": "0701234567", "KE": "712345678"}
@@ -16,6 +16,7 @@ def make_order(tok, created, product="prd_tools", qty=200, ship="sh_tools_0", co
                       "shipping_option_id": ship, "country": country, "port": "Port of Douala", "address": "TEST_addr"})
     assert r.status_code == 200, r.text
     created["orders"].append(r.json()["id"])
+    add_contact(tok, r.json()["id"])
     return r.json()["id"]
 
 

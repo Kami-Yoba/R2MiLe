@@ -5,7 +5,7 @@ import uuid
 
 import requests
 
-from conftest import API, hdr, mdb
+from conftest import API, hdr, mdb, add_contact
 
 S = {}
 PNG = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==")
@@ -179,6 +179,7 @@ class TestSupplierFlow:
         assert r.status_code == 200, r.text
         oid = r.json()["id"]
         created["orders"].append(oid)
+        add_contact(bt, oid)
         pay = requests.post(f"{API}/orders/{oid}/pay", headers=hdr(bt), json={"method_id": "bank_transfer", "currency": "EUR",
                                                                                 "origin_url": "https://example.com"}).json()
         rc = requests.post(f"{API}/admin/bank-receipts", headers=hdr(at), json={

@@ -31,7 +31,9 @@ def tokens():
                         ("admin", "test_admin+clerk_test@example.com")]:
         uid = ct.user(email)
         out[name] = {"user_id": uid, "token": ct.token(uid)}
-    return out
+    yield out
+    # add_contact() stores last_contact on the shared test buyer; remove it so the account is left unchanged
+    mdb.users.update_one({"user_id": out["buyer"]["user_id"]}, {"$unset": {"last_contact": ""}})
 
 
 @pytest.fixture(scope="session")
@@ -76,3 +78,15 @@ def created():
         mdb.rfqs.delete_many({"id": {"$in": reg["rfqs"]}})
     if reg["receipts"]:
         mdb.bank_receipts.delete_many({"id": {"$in": reg["receipts"]}})
+
+
+# Checkout contact (required before /pay since iteration 4)
+CONTACT_CM = {"name": "TEST_Contact Buyer", "phone": "+237 677123456", "email": "test_contact+clerk_test@example.com",
+              "company": "TEST_Co", "state": "Littoral", "city": "Douala", "address": "TEST_ 12 Rue de la Joie",
+              "postal_code": "", "notes": "TEST_note"}
+
+
+def add_contact(tok, oid, **kw):
+    r = requests.put(f"{API}/orders/{oid}/contact", headers=hdr(tok), json={**CONTACT_CM, **kw})
+    assert r.status_code == 200, r.text
+    return r
